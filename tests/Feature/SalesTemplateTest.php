@@ -26,9 +26,9 @@ class SalesTemplateTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('sales-templates/index')
-                ->has('templates', 4)
-                ->where('templates.0.industry', 'Comercio y Retail')
-                ->where('templates.3.industry', 'Servicios e Ingeniería')
+                ->has('templates', 11)
+                ->where('templates.0.industry', 'Alimentos y Consumo Masivo')
+                ->where('templates.10.industry', 'Turismo y Hospedaje')
             );
     }
 }
