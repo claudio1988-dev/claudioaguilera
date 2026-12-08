@@ -1,7 +1,7 @@
 import { type SharedData } from '@/types';
 import { useState } from 'react';
 import { Head, Link, usePage } from '@inertiajs/react';
-import { ArrowRight, Code, ExternalLink, Zap, CheckCircle, X, Home, ShoppingBag, Layers, Globe, Users, Compass, Thermometer, Quote, Ticket } from 'lucide-react';
+import { ArrowRight, Code, ExternalLink, Zap, CheckCircle, X, Home, ShoppingBag, Layers, Globe, Users, Compass, Thermometer, Quote, Ticket, Glasses, Boxes, Anchor } from 'lucide-react';
 
 export default function Welcome() {
     const [selectedProject, setSelectedProject] = useState<any>(null);
@@ -117,6 +117,36 @@ export default function Welcome() {
                                             icon: <Home className="w-5 h-5" />,
                                             color: '#10B981',
                                             lightColor: 'rgba(16, 185, 129, 0.1)'
+                                        },
+                                        {
+                                            nombre: 'Ópticas Sabayaty',
+                                            descripcion: 'Plataforma integral para ópticas con dos sucursales: tienda online con probador virtual, reserva de horas, fichas clínicas, ventas en sucursal con facturación electrónica, inventario y campañas por WhatsApp.',
+                                            url: 'https://www.opticasabayaty.cl',
+                                            imagen: '/tecnologias/portafolio/opticasabayaty.jpg',
+                                            tags: ['ERP', 'E-commerce', 'Salud visual'],
+                                            icon: <Glasses className="w-5 h-5" />,
+                                            color: '#65A30D',
+                                            lightColor: 'rgba(101, 163, 13, 0.1)'
+                                        },
+                                        {
+                                            nombre: 'Concanon',
+                                            descripcion: 'ERP para importadora y distribuidora mayorista de marquería óptica: catálogo B2B para ópticas, notas de venta, bodegas, despachos y facturación electrónica en lote ante el SII.',
+                                            url: 'https://www.concanon.cl/b2b',
+                                            imagen: '/tecnologias/portafolio/concanon.jpg',
+                                            tags: ['ERP', 'B2B', 'Distribución'],
+                                            icon: <Boxes className="w-5 h-5" />,
+                                            color: '#F59E0B',
+                                            lightColor: 'rgba(245, 158, 11, 0.1)'
+                                        },
+                                        {
+                                            nombre: 'Edimoa',
+                                            descripcion: 'Sitio corporativo para empresa de dragado por succión y limpieza de tranques, con cotizaciones por WhatsApp y módulo de facturación electrónica integrado.',
+                                            url: 'https://edimoa.cl',
+                                            imagen: '/tecnologias/portafolio/edimoa.jpg',
+                                            tags: ['Corporate', 'Industrial', 'Facturación'],
+                                            icon: <Anchor className="w-5 h-5" />,
+                                            color: '#EAB308',
+                                            lightColor: 'rgba(234, 179, 8, 0.1)'
                                         },
                                         {
                                             nombre: 'Arau Electricidad',
