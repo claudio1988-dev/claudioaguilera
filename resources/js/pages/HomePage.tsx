@@ -262,9 +262,11 @@ export default function HomePage() {
     const containerRef = useRef<HTMLDivElement>(null);
     const heroRef = useRef<HTMLElement>(null);
 
-    // Scroll to top on mount to ensure hero section is visible
+    // Scroll to top on mount to ensure hero section is visible. Salvo que se
+    // llegue con un ancla (/#contacto desde un caso de éxito): de eso se
+    // encarga MainLayout.
     useEffect(() => {
-        window.scrollTo(0, 0);
+        if (!window.location.hash) window.scrollTo(0, 0);
     }, []);
 
     const taglines = [

@@ -48,6 +48,19 @@ export default function MainLayout({ children }: MainLayoutProps) {
 
     // Mouse tracking removed - particles now move autonomously
 
+    // Al llegar desde otra página con un ancla (/#contacto, /#portafolio, desde
+    // un caso de éxito), ir a esa sección: el home se dibuja en el navegador y
+    // el salto nativo del ancla ocurre antes de que la sección exista.
+    useEffect(() => {
+        const id = window.location.hash.slice(1);
+        if (!id) return;
+        const t = window.setTimeout(() => {
+            const el = document.getElementById(id);
+            if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.pageYOffset - 80, behavior: 'smooth' });
+        }, 300);
+        return () => window.clearTimeout(t);
+    }, []);
+
     // Particle system
     useEffect(() => {
         const createParticles = () => {
@@ -984,6 +997,7 @@ export default function MainLayout({ children }: MainLayoutProps) {
                                         imagen: '/tecnologias/personas/javiera.png',
                                         texto: 'Claudio transformó completamente nuestra gestión con LunaSuite. Antes de implementar el sistema, en As Color trabajábamos todo con planillas Excel y archivadores repletos de papeles. Teníamos que imprimir cada pedido con dobles copias, una para el taller y otra para el cliente; era un caos logístico.\n\nHoy, el cambio ha sido absoluto. Ahora tengo el control total y en tiempo real de cada pedido, órdenes de trabajo y despachos. Todo está automatizado, incluyendo las notificaciones directas por WhatsApp al cliente.',
                                         proyecto: 'LunaSuite',
+                                        caso: 'lunasuite-ascolor',
                                         color: '#01D0FF'
                                     },
                                     {
@@ -993,6 +1007,7 @@ export default function MainLayout({ children }: MainLayoutProps) {
                                         iniciales: 'EA',
                                         texto: 'Claudio desarrolló una solución excepcional para Malalca Loft. La implementación del motor iCal y la sincronización con Airbnb y Booking han optimizado totalmente nuestra operación. Ahora gestionamos reservas sin errores de overbooking y con una automatización que antes parecía imposible. Un profesional técnico de primer nivel.',
                                         proyecto: 'Malalca Loft',
+                                        caso: 'malalca-loft',
                                         color: '#FF4D4D'
                                     },
                                     {
@@ -1002,6 +1017,7 @@ export default function MainLayout({ children }: MainLayoutProps) {
                                         iniciales: 'JP',
                                         texto: 'Claudio reemplazó los sistemas antiguos de la distribuidora y de las ópticas sin que dejáramos de operar. Hoy las ópticas compran en nuestro catálogo B2B, facturamos ante el SII desde el mismo sistema y la tienda tiene probador virtual y reserva de horas. Responde rápido y cada mejora que pedimos llega bien hecha.',
                                         proyecto: 'Concanon + Sabayaty',
+                                        caso: 'concanon-opticas-sabayaty',
                                         color: '#a3e635'
                                     }
                                 ].map((t, i) => (
@@ -1052,7 +1068,7 @@ export default function MainLayout({ children }: MainLayoutProps) {
                                                 <span className="mr-2">🏆</span>
                                                 <span>Proyecto destacado: {t.proyecto}</span>
                                             </div>
-                                            <div className="text-[10px] font-bold transition-colors hover:opacity-80 cursor-pointer" style={{ color: t.color }}>Ver caso completo →</div>
+                                            <Link href={`/casos/${t.caso}`} className="text-[10px] font-bold transition-colors hover:opacity-80" style={{ color: t.color }}>Ver caso completo →</Link>
                                         </div>
                                     </div>
                                 ))}
@@ -1605,6 +1621,14 @@ export default function MainLayout({ children }: MainLayoutProps) {
                                                 <div className="text-xs text-gray-400 font-medium">Trazabilidad de producción</div>
                                             </div>
                                         </div>
+                                        <Link
+                                            href="/casos/lunasuite-ascolor"
+                                            className="inline-flex items-center gap-2 mb-8 px-6 py-3 rounded-xl font-semibold text-sm border transition-all duration-300 hover:scale-[1.02] group/ver"
+                                            style={{ color: '#01D0FF', borderColor: '#01D0FF55', backgroundColor: 'rgba(1, 208, 255, 0.08)' }}
+                                        >
+                                            Ver caso completo
+                                            <ArrowRight className="h-4 w-4 group-hover/ver:translate-x-1 transition-transform" />
+                                        </Link>
                                         
                                         {/* Premium Testimonial Card */}
                                         <div className="bg-white/5 rounded-2xl shadow-2xl border border-white/10 p-6 relative overflow-hidden hover:border-white/20 transition-all duration-500 backdrop-blur-xl group">
@@ -1735,6 +1759,14 @@ export default function MainLayout({ children }: MainLayoutProps) {
                                                 <div className="text-xs text-gray-400 font-medium">Productos migrados sin perder historial</div>
                                             </div>
                                         </div>
+                                        <Link
+                                            href="/casos/concanon-opticas-sabayaty"
+                                            className="inline-flex items-center gap-2 mb-8 px-6 py-3 rounded-xl font-semibold text-sm border transition-all duration-300 hover:scale-[1.02] group/ver"
+                                            style={{ color: '#a3e635', borderColor: '#a3e63555', backgroundColor: 'rgba(163, 230, 53, 0.08)' }}
+                                        >
+                                            Ver caso completo
+                                            <ArrowRight className="h-4 w-4 group-hover/ver:translate-x-1 transition-transform" />
+                                        </Link>
 
                                         <div className="bg-white/5 rounded-2xl shadow-2xl border border-white/10 p-6 relative overflow-hidden hover:border-white/20 transition-all duration-500 backdrop-blur-xl group">
                                             <div className="absolute top-0 right-0 w-32 h-32 bg-[#a3e635]/10 rounded-full blur-[40px] group-hover:bg-[#a3e635]/20 transition-colors duration-500"></div>
