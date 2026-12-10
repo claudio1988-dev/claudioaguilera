@@ -975,7 +975,7 @@ export default function MainLayout({ children }: MainLayoutProps) {
                                 </p>
                             </div>
 
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                                 {[
                                     {
                                         nombre: 'Javiera',
@@ -994,6 +994,15 @@ export default function MainLayout({ children }: MainLayoutProps) {
                                         texto: 'Claudio desarrolló una solución excepcional para Malalca Loft. La implementación del motor iCal y la sincronización con Airbnb y Booking han optimizado totalmente nuestra operación. Ahora gestionamos reservas sin errores de overbooking y con una automatización que antes parecía imposible. Un profesional técnico de primer nivel.',
                                         proyecto: 'Malalca Loft',
                                         color: '#FF4D4D'
+                                    },
+                                    {
+                                        nombre: 'Juan Pablo',
+                                        empresa: 'Gerente - Concanon y Ópticas Sabayaty',
+                                        desde: '2026',
+                                        iniciales: 'JP',
+                                        texto: 'Claudio reemplazó los sistemas antiguos de la distribuidora y de las ópticas sin que dejáramos de operar. Hoy las ópticas compran en nuestro catálogo B2B, facturamos ante el SII desde el mismo sistema y la tienda tiene probador virtual y reserva de horas. Responde rápido y cada mejora que pedimos llega bien hecha.',
+                                        proyecto: 'Concanon + Sabayaty',
+                                        color: '#a3e635'
                                     }
                                 ].map((t, i) => (
                                     <div key={i} className="bg-white/5 backdrop-blur-sm rounded-2xl p-6 shadow-xl border border-white/10 hover:shadow-2xl transition-all duration-300 group flex flex-col h-full">
@@ -1656,7 +1665,106 @@ export default function MainLayout({ children }: MainLayoutProps) {
                             </div>
                         </div>
 
+                        {/* Segundo caso destacado: de los sistemas antiguos de Concanon y Ópticas Sabayaty a los nuevos */}
+                        <div className="mb-16">
+                            <div className="bg-[#111111]/80 backdrop-blur-2xl border border-white/10 rounded-[2.5rem] shadow-[0_0_50px_rgba(0,0,0,0.5)] overflow-hidden">
+                                <div className="md:flex md:flex-row-reverse">
+                                    <div className="md:w-1/2 bg-gradient-to-br from-[#000100] via-[#1f3d0c] to-[#65A30D] p-10 text-white relative overflow-hidden min-h-[500px] flex flex-col justify-center">
+                                        <div className="absolute inset-0 bg-gradient-to-br from-[#000100]/80 via-[#3f6212]/30 to-[#F59E0B]/30"></div>
+                                        <div className="absolute top-16 right-16 w-16 h-16 border border-[#F59E0B]/30 rounded-full animate-spin" style={{ animationDuration: '18s' }}></div>
+                                        <div className="absolute bottom-20 left-16 w-12 h-12 border border-[#a3e635]/30 rotate-45 animate-pulse"></div>
 
+                                        <div className="relative z-10">
+                                            <div className="grid grid-cols-2 gap-3 mb-6">
+                                                <img
+                                                    src="/tecnologias/portafolio/concanon.jpg"
+                                                    alt="Concanon"
+                                                    className="w-full h-36 object-cover rounded-xl shadow-2xl"
+                                                />
+                                                <img
+                                                    src="/tecnologias/portafolio/opticasabayaty.jpg"
+                                                    alt="Ópticas Sabayaty"
+                                                    className="w-full h-36 object-cover rounded-xl shadow-2xl"
+                                                />
+                                            </div>
+                                            <h3 className="text-4xl font-bold mb-4 text-center">Concanon + Ópticas Sabayaty</h3>
+                                            <p className="text-slate-200 mb-8 text-center text-lg">
+                                                Dos sistemas antiguos reemplazados sin detener la operación
+                                            </p>
+                                            <div className="space-y-4">
+                                                {[
+                                                    'Catálogo B2B para que las ópticas compren en línea',
+                                                    'Facturación electrónica ante el SII, también en lote',
+                                                    'Tienda online con probador virtual y reserva de horas',
+                                                    'Ventas en sucursal, recetas, inventario y bodegas',
+                                                    'Campañas por WhatsApp e imágenes de producto con IA',
+                                                ].map((item) => (
+                                                    <div key={item} className="flex items-center">
+                                                        <div className="w-3 h-3 bg-[#a3e635] rounded-full mr-4 shadow-lg shadow-[#a3e635]/50 flex-shrink-0"></div>
+                                                        <span className="text-white font-medium">{item}</span>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div className="md:w-1/2 p-10 bg-[#0a0a0a]/50">
+                                        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#a3e635]/10 border border-[#a3e635]/20 mb-4">
+                                            <span className="w-1.5 h-1.5 rounded-full bg-[#a3e635] animate-pulse"></span>
+                                            <span className="text-xs font-bold text-[#a3e635] uppercase tracking-wider">Caso de Éxito Destacado</span>
+                                        </div>
+                                        <h4 className="text-3xl font-bold text-white mb-6">
+                                            Modernización sin pausa
+                                        </h4>
+                                        <p className="text-gray-400 mb-4 text-justify leading-relaxed font-light">
+                                            Concanon, importadora y distribuidora mayorista de marcos ópticos, y Ópticas Sabayaty, su cadena de ópticas,
+                                            trabajaban con sistemas antiguos que ya no daban abasto: un ERP en CakePHP para la distribuidora y una
+                                            tienda con panel heredado para las ópticas.
+                                        </p>
+                                        <p className="text-gray-400 mb-8 text-justify leading-relaxed font-light">
+                                            Desarrollé plataformas nuevas en Laravel y React que conviven con los sistemas anteriores sobre los mismos
+                                            datos. Así la migración se hizo por etapas, módulo a módulo, mientras la empresa seguía vendiendo,
+                                            facturando y atendiendo.
+                                        </p>
+                                        <div className="grid grid-cols-2 gap-4 mb-8">
+                                            <div className="bg-[#111]/80 rounded-2xl p-4 text-center border border-[#a3e635]/20 hover:border-[#a3e635]/50 transition-all duration-300 group backdrop-blur-sm">
+                                                <div className="text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-[#a3e635] to-[#65A30D] mb-2 group-hover:scale-105 transition-transform">2 en 1</div>
+                                                <div className="text-xs text-gray-400 font-medium">Distribuidora y ópticas conectadas en tiempo real</div>
+                                            </div>
+                                            <div className="bg-[#111]/80 rounded-2xl p-4 text-center border border-[#F59E0B]/20 hover:border-[#F59E0B]/50 transition-all duration-300 group backdrop-blur-sm">
+                                                <div className="text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-[#F59E0B] to-[#EAB308] mb-2 group-hover:scale-105 transition-transform">+7.000</div>
+                                                <div className="text-xs text-gray-400 font-medium">Productos migrados sin perder historial</div>
+                                            </div>
+                                        </div>
+
+                                        <div className="bg-white/5 rounded-2xl shadow-2xl border border-white/10 p-6 relative overflow-hidden hover:border-white/20 transition-all duration-500 backdrop-blur-xl group">
+                                            <div className="absolute top-0 right-0 w-32 h-32 bg-[#a3e635]/10 rounded-full blur-[40px] group-hover:bg-[#a3e635]/20 transition-colors duration-500"></div>
+                                            <div className="flex items-center mb-6 relative z-10">
+                                                <div className="w-14 h-14 rounded-full mr-4 border-2 border-[#a3e635]/50 bg-gray-800 flex items-center justify-center text-white font-bold text-lg shadow-[0_0_15px_rgba(163,230,53,0.3)]">JP</div>
+                                                <div>
+                                                    <p className="font-bold text-white text-base">Juan Pablo</p>
+                                                    <p className="text-xs text-gray-400">Gerente · Concanon y Ópticas Sabayaty</p>
+                                                </div>
+                                            </div>
+                                            <div className="text-gray-200 leading-relaxed mb-6 text-base text-justify space-y-4 relative z-10 font-serif italic border-l-4 border-[#a3e635]/50 pl-4 py-2">
+                                                <p>
+                                                    "Teníamos dos sistemas antiguos, uno para la distribuidora y otro para las ópticas, que ya no daban para más. Claudio los reemplazó por plataformas nuevas sin que tuviéramos que detener la operación."
+                                                </p>
+                                                <p>
+                                                    "Hoy las ópticas nos compran en un <span className="font-semibold text-white">catálogo B2B</span>, facturamos ante el SII desde el mismo sistema y la tienda tiene probador virtual. Lo que más valoro es la respuesta: cada ajuste que pedimos llega rápido y bien hecho."
+                                                </p>
+                                            </div>
+                                            <div className="flex items-center pt-4 border-t border-white/10 relative z-10">
+                                                <div className="flex text-yellow-400 gap-1">
+                                                    {'★★★★★'.split('').map((star, i) => (
+                                                        <span key={i} className="text-lg filter drop-shadow-[0_0_8px_rgba(250,204,21,0.6)]">{star}</span>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
 
                     </div>
                 </section>
