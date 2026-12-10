@@ -14,7 +14,7 @@ import { dashboard } from '@/routes';
 import { index as salesTemplates } from '@/routes/sales-templates';
 import { type NavItem } from '@/types';
 import { Link } from '@inertiajs/react';
-import { BookOpen, Folder, LayoutGrid, MessageSquareText } from 'lucide-react';
+import { BookOpen, Folder, FolderKanban, LayoutGrid, MessageSquareText, Users } from 'lucide-react';
 import AppLogo from './app-logo';
 
 const mainNavItems: NavItem[] = [
@@ -22,6 +22,16 @@ const mainNavItems: NavItem[] = [
         title: 'Dashboard',
         href: dashboard(),
         icon: LayoutGrid,
+    },
+    {
+        title: 'Clientes',
+        href: '/clientes',
+        icon: Users,
+    },
+    {
+        title: 'Proyectos',
+        href: '/proyectos',
+        icon: FolderKanban,
     },
     {
         title: 'Plantillas de Prospección',

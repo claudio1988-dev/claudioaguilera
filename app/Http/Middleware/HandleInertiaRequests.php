@@ -46,6 +46,11 @@ class HandleInertiaRequests extends Middleware
                 'user' => $request->user(),
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+            // Los avisos que deja el panel al guardar o al rechazar algo.
+            'flash' => [
+                'mensaje' => fn () => $request->session()->get('mensaje'),
+                'error' => fn () => $request->session()->get('error'),
+            ],
         ];
     }
 }

@@ -5,6 +5,8 @@ use Inertia\Inertia;
 use Laravel\Fortify\Features;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\SalesTemplateController;
+use App\Http\Controllers\ClienteController;
+use App\Http\Controllers\ProyectoController;
 
 Route::get('/', function () {
     return Inertia::render('HomePage');
@@ -25,6 +27,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     })->name('dashboard');
 
     Route::get('sales-templates', [SalesTemplateController::class, 'index'])->name('sales-templates.index');
+
+    Route::resource('clientes', ClienteController::class)->parameters(['clientes' => 'cliente']);
+    Route::resource('proyectos', ProyectoController::class)->except('show')->parameters(['proyectos' => 'proyecto']);
 });
 
 require __DIR__.'/settings.php';
