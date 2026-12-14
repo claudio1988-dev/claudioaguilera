@@ -41,7 +41,18 @@ type Contacto = {
     plantilla: { id: number; industry: string; channel: string } | null;
 };
 
-type Documento = { id: number; tipo: string; nombre: string; tamano: number; monto: number | null; created_at: string };
+type Item = { descripcion: string; cantidad: number; precio: number };
+type Documento = {
+    id: number;
+    tipo: string;
+    numero: number | null;
+    nombre: string;
+    tamano: number;
+    monto: number | null;
+    datos: { items: Item[]; tipo_proyecto: string | null; validez_dias: number; condiciones: string | null } | null;
+    created_at: string;
+};
+type AjustesCotizacion = { validez_dias: number; condiciones: string; iva: number };
 
 type Prospecto = {
     id: number;
@@ -74,6 +85,8 @@ type Props = {
     canales: Record<string, string>;
     tiposDocumento: Record<string, string>;
     motivosDescarte: Record<string, string>;
+    tiposProyecto: Record<string, string>;
+    cotizacion: AjustesCotizacion;
     plantillas: Plantilla[];
     rubros: string[];
     hoy: string;
@@ -1071,6 +1084,142 @@ function Ficha({ p, estados, canales, tiposDocumento, rubros, rubroActual, ciuda
 }
 
 /** Pegar una planilla tal cual: las columnas se reconocen por el título. */
+const lineaVacia = (): Item => ({ descripcion: '', cantidad: 1, precio: 0 });
+const soloDigitos = (v: string) => Number(v.replace(/\D/g, '') || 0);
+
+/**
+ * Arma la cotización en PDF. Parte de la última que se le hizo, si hay, para
+ * no reescribir todo al corregir un precio.
+ */
+function Cotizador({ p, onCerrar }: { p: Prospecto; onCerrar: () => void }) {
+    const { tiposProyecto, cotizacion: ajustes } = usePage<{ tiposProyecto: Record<string, string>; cotizacion: AjustesCotizacion }>().props;
+    const anterior = p.documentos.find((d) => d.datos?.items?.length)?.datos;
+    const form = useForm({
+        items: anterior?.items ?? [lineaVacia()],
+        tipo_proyecto: anterior?.tipo_proyecto ?? 'erp',
+        validez_dias: String(anterior?.validez_dias ?? ajustes.validez_dias),
+        condiciones: anterior?.condiciones ?? ajustes.condiciones,
+        seguimiento_en_dias: '3',
+    });
+    const neto = form.data.items.reduce((t, i) => t + i.cantidad * i.precio, 0);
+    const iva = Math.round(neto * ajustes.iva);
+    const cambiarItem = (n: number, cambios: Partial<Item>) => form.setData('items', form.data.items.map((i, k) => (k === n ? { ...i, ...cambios } : i)));
+    const errores = Object.entries(form.errors).filter(([k]) => k.startsWith('items'));
+
+    return (
+        <Dialog open onOpenChange={(o) => !o && onCerrar()}>
+            <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-3xl">
+                <DialogHeader>
+                    <DialogTitle>Nueva cotización para {p.nombre}</DialogTitle>
+                    <DialogDescription>
+                        Se genera en PDF con número correlativo, queda en Documentos y el prospecto pasa a "Propuesta enviada".
+                        {anterior && ' Parte de la última cotización que le hiciste.'}
+                    </DialogDescription>
+                </DialogHeader>
+                <form
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        form.post(`/prospectos/${p.id}/cotizaciones`, { preserveScroll: true, preserveState: true, onSuccess: onCerrar });
+                    }}
+                    className="space-y-4"
+                >
+                    <div className="space-y-2">
+                        <div className="hidden grid-cols-[minmax(0,1fr)_5rem_8rem_7rem_2rem] gap-2 text-xs font-medium text-muted-foreground sm:grid">
+                            <span>Descripción</span>
+                            <span>Cant.</span>
+                            <span>Precio unit. neto</span>
+                            <span className="text-right">Total</span>
+                            <span />
+                        </div>
+                        {form.data.items.map((item, n) => (
+                            <div key={n} className="grid grid-cols-[minmax(0,1fr)_5rem_8rem_7rem_2rem] items-start gap-2">
+                                <textarea
+                                    value={item.descripcion}
+                                    onChange={(e) => cambiarItem(n, { descripcion: e.target.value })}
+                                    rows={2}
+                                    placeholder="Sistema ERP para ópticas: ventas, recetas, inventario…"
+                                    className="w-full rounded-md border border-input bg-transparent px-3 py-1.5 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30"
+                                    required
+                                />
+                                <input
+                                    value={item.cantidad || ''}
+                                    onChange={(e) => cambiarItem(n, { cantidad: soloDigitos(e.target.value) })}
+                                    inputMode="numeric"
+                                    className={control}
+                                    required
+                                />
+                                <input
+                                    value={item.precio ? item.precio.toLocaleString('es-CL') : ''}
+                                    onChange={(e) => cambiarItem(n, { precio: soloDigitos(e.target.value) })}
+                                    inputMode="numeric"
+                                    placeholder="0"
+                                    className={control}
+                                />
+                                <span className="pt-2 text-right text-sm tabular-nums">{pesos(item.cantidad * item.precio)}</span>
+                                <button
+                                    type="button"
+                                    title="Quitar"
+                                    disabled={form.data.items.length === 1}
+                                    onClick={() => form.setData('items', form.data.items.filter((_, k) => k !== n))}
+                                    className="pt-2 text-muted-foreground hover:text-red-600 disabled:opacity-30"
+                                >
+                                    <X className="h-4 w-4" />
+                                </button>
+                            </div>
+                        ))}
+                        <Button type="button" variant="outline" size="sm" onClick={() => form.setData('items', [...form.data.items, lineaVacia()])}>
+                            <Plus /> Agregar ítem
+                        </Button>
+                        {errores.length > 0 && <p className="text-xs text-red-600">{errores[0][1]}</p>}
+                    </div>
+
+                    <div className="ml-auto w-full max-w-xs space-y-1 text-sm">
+                        <div className="flex justify-between"><span className="text-muted-foreground">Neto</span><span className="tabular-nums">{pesos(neto)}</span></div>
+                        <div className="flex justify-between"><span className="text-muted-foreground">IVA ({Math.round(ajustes.iva * 100)}%)</span><span className="tabular-nums">{pesos(iva)}</span></div>
+                        <div className="flex justify-between border-t border-sidebar-border pt-1 font-semibold"><span>Total</span><span className="tabular-nums">{pesos(neto + iva)}</span></div>
+                    </div>
+
+                    <div className="grid gap-3 sm:grid-cols-3">
+                        <label className="block">
+                            <span className="mb-1 block text-xs font-medium text-muted-foreground">Tipo de proyecto</span>
+                            <select value={form.data.tipo_proyecto} onChange={(e) => form.setData('tipo_proyecto', e.target.value)} className={control}>
+                                {Object.entries(tiposProyecto).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                            </select>
+                        </label>
+                        <label className="block">
+                            <span className="mb-1 block text-xs font-medium text-muted-foreground">Válida por (días)</span>
+                            <input value={form.data.validez_dias} onChange={(e) => form.setData('validez_dias', e.target.value.replace(/\D/g, ''))} inputMode="numeric" className={control} required />
+                        </label>
+                        <label className="block">
+                            <span className="mb-1 block text-xs font-medium text-muted-foreground">Seguimiento</span>
+                            <select value={form.data.seguimiento_en_dias} onChange={(e) => form.setData('seguimiento_en_dias', e.target.value)} className={control}>
+                                <option value="0">Sin seguimiento</option>
+                                {[2, 3, 5, 7].map((n) => <option key={n} value={n}>En {n} días</option>)}
+                            </select>
+                        </label>
+                    </div>
+                    <label className="block">
+                        <span className="mb-1 block text-xs font-medium text-muted-foreground">Condiciones</span>
+                        <textarea
+                            value={form.data.condiciones}
+                            onChange={(e) => form.setData('condiciones', e.target.value)}
+                            rows={4}
+                            className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30"
+                        />
+                        {form.errors.condiciones && <span className="mt-1 block text-xs text-red-600">{form.errors.condiciones}</span>}
+                    </label>
+                    <div className="flex justify-end gap-2">
+                        <Button type="button" variant="outline" onClick={onCerrar}>Cancelar</Button>
+                        <Button type="submit" disabled={form.processing || neto <= 0}>
+                            <FileText /> {form.processing ? 'Generando…' : 'Generar PDF'}
+                        </Button>
+                    </div>
+                </form>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
 const peso = (b: number) => (b >= 1048576 ? `${(b / 1048576).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
 
 /** Cotizaciones y otros archivos del prospecto. Adjuntar una cotización la anota y avanza el estado. */
@@ -1084,6 +1233,7 @@ function Documentos({ p, tipos, hoy }: { p: Prospecto; tipos: Record<string, str
     const [input, setInput] = useState(0);
     const conectado = !!usePage<{ whatsappConectado?: boolean }>().props.whatsappConectado;
     const [enviando, setEnviando] = useState<number | null>(null);
+    const [cotizando, setCotizando] = useState(false);
     const [errorEnvio, setErrorEnvio] = useState('');
 
     const enviarPorWhatsapp = (d: Documento) => {
@@ -1120,7 +1270,13 @@ function Documentos({ p, tipos, hoy }: { p: Prospecto; tipos: Record<string, str
 
     return (
         <div>
-            <h3 className="mb-2 text-sm font-semibold">Documentos</h3>
+            <div className="mb-2 flex items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold">Documentos</h3>
+                <Button size="sm" onClick={() => setCotizando(true)}>
+                    <Plus /> Nueva cotización
+                </Button>
+            </div>
+            {cotizando && <Cotizador p={p} onCerrar={() => setCotizando(false)} />}
             {p.documentos.length > 0 && (
                 <ul className="mb-3 divide-y divide-sidebar-border rounded-md border border-sidebar-border">
                     {p.documentos.map((d) => (

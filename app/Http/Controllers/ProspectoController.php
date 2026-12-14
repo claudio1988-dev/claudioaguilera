@@ -35,6 +35,8 @@ class ProspectoController extends Controller
             'enConversacion' => Prospecto::EN_CONVERSACION,
             'canales' => Prospecto::CANALES,
             'motivosDescarte' => Prospecto::MOTIVOS_DESCARTE,
+            'tiposProyecto' => \App\Models\Proyecto::TIPOS,
+            'cotizacion' => ['validez_dias' => config('cotizaciones.validez_dias'), 'condiciones' => config('cotizaciones.condiciones'), 'iva' => config('cotizaciones.iva')],
             'tiposDocumento' => \App\Models\ProspectoDocumento::TIPOS,
             'plantillas' => SalesTemplate::with('imagenes')->orderBy('industry')->orderBy('channel')->get(['id', 'industry', 'channel', 'content']),
             'rubros' => Prospecto::distinct()->orderBy('rubro')->pluck('rubro'),
@@ -141,9 +143,25 @@ class ProspectoController extends Controller
             'notas' => trim(implode("\n", array_filter([$prospecto->direccion, $prospecto->notas]))),
         ]);
 
-        $prospecto->update(['cliente_id' => $cliente->id, 'estado' => 'ganado']);
+        $prospecto->update(['cliente_id' => $cliente->id, 'estado' => 'ganado', 'motivo_descarte' => null]);
 
-        return redirect()->route('clientes.show', $cliente)->with('mensaje', "{$cliente->nombre} pasó de prospecto a cliente.");
+        // La última cotización con monto pasa a ser su proyecto.
+        $cotizacion = $prospecto->documentos()->where('tipo', 'cotizacion')->whereNotNull('monto')->first();
+        if ($cotizacion) {
+            $items = $cotizacion->datos['items'] ?? [];
+            $cliente->proyectos()->create([
+                'nombre' => $items ? mb_substr(strtok($items[0]['descripcion'], "\n"), 0, 255) : "Proyecto {$cliente->nombre}",
+                'tipo' => $cotizacion->datos['tipo_proyecto'] ?? 'otro',
+                'estado' => 'en_desarrollo',
+                'fecha_inicio' => now()->toDateString(),
+                'monto' => $cotizacion->monto,
+                'cobro' => 'unico',
+                'descripcion' => trim(($cotizacion->numero ? 'Cotización N° '.str_pad((string) $cotizacion->numero, 4, '0', STR_PAD_LEFT)."\n" : "Cotización: {$cotizacion->nombre}\n")
+                    .implode("\n", array_map(fn ($i) => "- {$i['cantidad']} × {$i['descripcion']}", $items))),
+            ]);
+        }
+
+        return redirect()->route('clientes.show', $cliente)->with('mensaje', "{$cliente->nombre} pasó de prospecto a cliente".($cotizacion ? ', con su proyecto por '.'$'.number_format($cotizacion->monto, 0, ',', '.').' + IVA.' : '.'));
     }
 
     /**

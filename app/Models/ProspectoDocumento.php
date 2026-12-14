@@ -14,11 +14,11 @@ class ProspectoDocumento extends Model
         'otro' => 'Otro',
     ];
 
-    protected $fillable = ['prospecto_id', 'tipo', 'nombre', 'ruta', 'tamano', 'monto'];
+    protected $fillable = ['prospecto_id', 'tipo', 'numero', 'nombre', 'ruta', 'tamano', 'monto', 'datos'];
 
     protected $hidden = ['ruta'];
 
-    protected $casts = ['tamano' => 'integer', 'monto' => 'integer'];
+    protected $casts = ['numero' => 'integer', 'tamano' => 'integer', 'monto' => 'integer', 'datos' => 'array'];
 
     public function prospecto(): BelongsTo
     {

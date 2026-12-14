@@ -219,4 +219,38 @@ class ProspectosTest extends TestCase
         $this->patch("/prospectos/{$p->id}", ['estado' => 'respondio']);
         $this->assertNull($p->fresh()->motivo_descarte);
     }
+
+    public function test_genera_la_cotizacion_en_pdf_con_numero_y_al_ganar_crea_el_proyecto()
+    {
+        \Illuminate\Support\Facades\Storage::fake('local');
+        $p = Prospecto::create(['rubro' => 'Ópticas', 'ciudad' => 'Rancagua', 'nombre' => 'Óptica Cinco', 'estado' => 'respondio']);
+        $this->actingAs($this->usuario());
+
+        $datos = [
+            'items' => [
+                ['descripcion' => "Sistema ERP para ópticas\nVentas, recetas e inventario", 'cantidad' => 1, 'precio' => 2500000],
+                ['descripcion' => 'Capacitación', 'cantidad' => 2, 'precio' => 100000],
+            ],
+            'tipo_proyecto' => 'erp',
+            'validez_dias' => 15,
+            'condiciones' => '50% al inicio.',
+            'seguimiento_en_dias' => 3,
+        ];
+        $this->post("/prospectos/{$p->id}/cotizaciones", $datos)->assertSessionHasNoErrors();
+        $this->post("/prospectos/{$p->id}/cotizaciones", $datos)->assertSessionHasNoErrors();
+
+        $docs = $p->documentos()->get();
+        $this->assertSame([2, 1], $docs->pluck('numero')->all());
+        $this->assertSame(2700000, $docs[0]->monto);
+        $this->assertStringStartsWith('Cotización 0002', $docs[0]->nombre);
+        $this->assertStringStartsWith('%PDF', \Illuminate\Support\Facades\Storage::disk('local')->get($docs[0]->ruta));
+        $this->assertSame('propuesta', $p->fresh()->estado);
+
+        $this->post("/prospectos/{$p->id}/cotizaciones", ['items' => [], 'validez_dias' => 15])->assertSessionHasErrors('items');
+
+        $this->post("/prospectos/{$p->id}/cliente");
+        $proyecto = \App\Models\Proyecto::firstOrFail();
+        $this->assertSame(['Sistema ERP para ópticas', 'erp', 2700000, 'en_desarrollo'], [$proyecto->nombre, $proyecto->tipo, $proyecto->monto, $proyecto->estado]);
+        $this->assertStringContainsString('Cotización N° 0002', $proyecto->descripcion);
+    }
 }

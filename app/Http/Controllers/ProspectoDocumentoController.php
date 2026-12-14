@@ -4,13 +4,17 @@ namespace App\Http\Controllers;
 
 use App\Models\Prospecto;
 use App\Models\ProspectoDocumento;
+use App\Models\Proyecto;
 use App\Services\Whatsapp\Bandeja;
 use App\Services\Whatsapp\Campanas;
 use App\Services\Whatsapp\Conexion;
-use Illuminate\Http\UploadedFile;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -47,12 +51,87 @@ class ProspectoDocumentoController extends Controller
             'monto' => $datos['tipo'] === 'cotizacion' ? ($datos['monto'] ?? null) : null,
         ]);
 
+        return $this->registrar($prospecto, $documento, (int) ($datos['seguimiento_en_dias'] ?? 0));
+    }
+
+    /**
+     * Arma la cotización en PDF con número correlativo y la deja adjunta,
+     * igual que una subida a mano.
+     */
+    public function cotizar(Request $request, Prospecto $prospecto): RedirectResponse
+    {
+        $datos = $request->validate([
+            'items' => ['required', 'array', 'min:1', 'max:30'],
+            'items.*.descripcion' => ['required', 'string', 'max:1000'],
+            'items.*.cantidad' => ['required', 'integer', 'min:1', 'max:9999'],
+            'items.*.precio' => ['required', 'integer', 'min:0', 'max:9999999999'],
+            'tipo_proyecto' => ['nullable', Rule::in(array_keys(Proyecto::TIPOS))],
+            'validez_dias' => ['required', 'integer', 'min:1', 'max:120'],
+            'condiciones' => ['nullable', 'string', 'max:3000'],
+            'seguimiento_en_dias' => ['nullable', 'integer', 'min:0', 'max:90'],
+        ], [
+            'items.required' => 'Agrega al menos un ítem.',
+            'items.*.descripcion.required' => 'Cada ítem necesita su descripción.',
+        ]);
+
+        $items = array_map(fn ($i) => [
+            'descripcion' => trim($i['descripcion']),
+            'cantidad' => (int) $i['cantidad'],
+            'precio' => (int) $i['precio'],
+        ], array_values($datos['items']));
+        $neto = array_sum(array_map(fn ($i) => $i['cantidad'] * $i['precio'], $items));
+        $tasaIva = (float) config('cotizaciones.iva');
+        $fecha = now();
+
+        $documento = DB::transaction(function () use ($prospecto, $datos, $items, $neto, $tasaIva, $fecha) {
+            $numero = (int) ProspectoDocumento::lockForUpdate()->max('numero') + 1;
+            $etiqueta = str_pad((string) $numero, 4, '0', STR_PAD_LEFT);
+            $logo = public_path('logoclaudioaguilera.png');
+
+            $pdf = Pdf::loadView('pdf.cotizacion', [
+                'numero' => $etiqueta,
+                'prospecto' => $prospecto,
+                'items' => $items,
+                'neto' => $neto,
+                'tasaIva' => $tasaIva,
+                'iva' => (int) round($neto * $tasaIva),
+                'condiciones' => $datos['condiciones'] ?? null,
+                'fecha' => $fecha,
+                'vence' => $fecha->copy()->addDays($datos['validez_dias']),
+                'emisor' => config('cotizaciones'),
+                'logo' => is_file($logo) ? 'data:image/png;base64,'.base64_encode((string) file_get_contents($logo)) : null,
+            ])->setPaper('letter')->setOption('isFontSubsettingEnabled', true)->output();
+
+            $ruta = "prospectos/{$prospecto->id}/cotizacion-{$etiqueta}.pdf";
+            Storage::disk('local')->put($ruta, $pdf);
+
+            return $prospecto->documentos()->create([
+                'tipo' => 'cotizacion',
+                'numero' => $numero,
+                'nombre' => mb_substr("Cotización {$etiqueta} - ".Str::slug($prospecto->nombre).'.pdf', 0, 255),
+                'ruta' => $ruta,
+                'tamano' => strlen($pdf),
+                'monto' => $neto,
+                'datos' => [
+                    'items' => $items,
+                    'tipo_proyecto' => $datos['tipo_proyecto'] ?? null,
+                    'validez_dias' => (int) $datos['validez_dias'],
+                    'condiciones' => $datos['condiciones'] ?? null,
+                ],
+            ]);
+        });
+
+        return $this->registrar($prospecto, $documento, (int) ($datos['seguimiento_en_dias'] ?? 0));
+    }
+
+    /** Lo que sigue a adjuntar: anotarlo, avanzar el estado y agendar el seguimiento. */
+    private function registrar(Prospecto $prospecto, ProspectoDocumento $documento, int $dias): RedirectResponse
+    {
         $tipo = ProspectoDocumento::TIPOS[$documento->tipo];
         $monto = $documento->monto ? ' por $'.number_format($documento->monto, 0, ',', '.').' + IVA' : '';
         $prospecto->contactos()->create(['canal' => 'nota', 'mensaje' => "{$tipo} adjunta{$monto}: {$documento->nombre}"]);
 
         $avanza = in_array($documento->tipo, ['cotizacion', 'propuesta'], true) && in_array($prospecto->estado, self::ANTES_DE_PROPUESTA, true);
-        $dias = (int) ($datos['seguimiento_en_dias'] ?? 0);
         $prospecto->update(array_filter([
             'estado' => $avanza ? 'propuesta' : null,
             'proximo_seguimiento' => $dias > 0 ? now()->addDays($dias)->toDateString() : null,
