@@ -18,7 +18,7 @@ class ProspectosTest extends TestCase
     private const PLANILLA = "DIRECTORIO DE ÓPTICAS — SAN FERNANDO\n"
         ."2\t#\tCiudad\tNombre Óptica\tSector / Calle\tDirección\tWhatsApp / Móvil\tLink Directo WhatsApp\tFijo / Call Center\tTipo de Contacto\tSitio Web / Red Social\tRating Maps\tReseñas\tEstado Prospección\n"
         ."3\t1\tSan Fernando\tOpticasPlus San Fernando\tAv. Manuel Rodríguez\tAv. Manuel Rodríguez 714, San Fernando\t+56 9 3218 5480\tAbrir WhatsApp\t\tMóvil (Probable WhatsApp)\thttp://opticasplus.cl/\t5,0\t9\tPendiente\n"
-        ."8\t6\tSan Fernando\tGMO (San Fernando)\tAv. Bernardo O'Higgins\tAv. Bernardo O'Higgins 636, San Fernando\t\t\t600 822 0200\tSolo Fijo / Call Center\thttps://gmo.cl/\t4,9\t73\tPendiente\n"
+        ."8\t6\tSan Fernando\tGMO (San Fernando)\tAv. Bernardo O'Higgins\tAv. Bernardo O'Higgins 636, San Fernando\t\t\t600 822 0200\tSolo Fijo / Call Center\thttps://gmo.cl/\t4,9\t1.730\tPendiente\n"
         ."15\t13\tSanta Cruz\tOpticas Plus Santa Cruz 2\tAv. Rafael Casanova\tAv. Rafael Casanova 149, Santa Cruz\t+56 9 4687 6456\tAbrir WhatsApp\t\tMóvil (Probable WhatsApp)\thttp://opticasplus.cl/\t4,1\t17\tPendiente\n"
         ."21\t19\tSanta Cruz\tOPTICA SANTA CRUZ\tJosé Toribio Medina\tJosé Toribio Medina 48, Santa Cruz\n"
         ."22\t20\t\t\t\n";
@@ -49,6 +49,7 @@ class ProspectosTest extends TestCase
         $this->assertNull($gmo->whatsapp);
         $this->assertSame('600 822 0200', $gmo->telefono);
         $this->assertSame(4.9, $gmo->rating);
+        $this->assertSame(1730, $gmo->resenas);
 
         // La fila cortada entra con lo que trae.
         $this->assertSame('José Toribio Medina 48, Santa Cruz', Prospecto::where('nombre', 'OPTICA SANTA CRUZ')->value('direccion'));

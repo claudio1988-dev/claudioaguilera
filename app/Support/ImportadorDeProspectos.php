@@ -66,7 +66,8 @@ class ImportadorDeProspectos
                 'telefono' => $dato('telefono'),
                 'sitio_web' => $dato('sitio_web'),
                 'rating' => $this->numero($dato('rating')),
-                'resenas' => ctype_digit($dato('resenas')) ? (int) $dato('resenas') : null,
+                // "1.700": el punto es separador de miles.
+                'resenas' => ctype_digit($r = str_replace('.', '', $dato('resenas'))) ? (int) $r : null,
             ], fn ($v) => $v !== null && $v !== '');
 
             $existente = Prospecto::where('rubro', $rubro)->where('ciudad', $ciudad)->where('nombre', $nombre)->first();
