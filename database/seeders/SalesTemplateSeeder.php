@@ -91,7 +91,8 @@ class SalesTemplateSeeder extends Seeder
         ];
 
         foreach ($templates as $template) {
-            SalesTemplate::updateOrCreate(
+            // firstOrCreate: un texto editado desde el panel no se pisa al volver a sembrar.
+            SalesTemplate::firstOrCreate(
                 ['industry' => $template['industry'], 'channel' => $template['channel']],
                 ['content' => $template['content']],
             );

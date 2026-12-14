@@ -23,6 +23,20 @@ class SalesTemplateController extends Controller
         ]);
     }
 
+    public function update(Request $request, SalesTemplate $template): RedirectResponse
+    {
+        $datos = $request->validate([
+            'content' => ['required', 'string', 'max:5000'],
+        ], [
+            'content.required' => 'El mensaje no puede quedar vacío.',
+            'content.max' => 'El mensaje es demasiado largo.',
+        ]);
+
+        $template->update(['content' => trim(str_replace("\r\n", "\n", $datos['content']))]);
+
+        return back();
+    }
+
     public function subirImagen(Request $request, SalesTemplate $template): RedirectResponse
     {
         $request->validate([

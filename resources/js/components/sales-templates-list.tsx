@@ -22,6 +22,7 @@ import {
     LoaderCircle,
     Mail,
     MessageCircle,
+    Pencil,
     Share2,
     X,
 } from 'lucide-react';
@@ -83,6 +84,100 @@ function ChannelIcon({ channel }: { channel: string }) {
     const Icon = channel.toLowerCase() === 'email' ? Mail : MessageCircle;
 
     return <Icon className="size-3.5" />;
+}
+
+/** El mensaje de la plantilla, editable en el mismo lugar. */
+function Texto({ template }: { template: SalesTemplate }) {
+    const [editando, setEditando] = useState(false);
+    const [texto, setTexto] = useState(template.content);
+    const [guardando, setGuardando] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+
+    const abrir = () => {
+        setTexto(template.content);
+        setError(null);
+        setEditando(true);
+    };
+
+    const guardar = () => {
+        setGuardando(true);
+        router.patch(
+            `/sales-templates/${template.id}`,
+            { content: texto },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                onSuccess: () => setEditando(false),
+                onError: (e) => setError(e.content ?? 'No se pudo guardar.'),
+                onFinish: () => setGuardando(false),
+            },
+        );
+    };
+
+    if (!editando) {
+        return (
+            <div className="group relative">
+                <p className="pr-8 text-sm leading-relaxed whitespace-pre-line text-foreground/90">
+                    {template.content}
+                </p>
+                <button
+                    type="button"
+                    onClick={abrir}
+                    title="Editar el texto"
+                    className="absolute top-0 right-0 grid size-7 place-items-center rounded-md text-muted-foreground transition hover:bg-accent hover:text-foreground"
+                >
+                    <Pencil className="size-4" />
+                </button>
+            </div>
+        );
+    }
+
+    return (
+        <div className="flex flex-col gap-2">
+            <textarea
+                value={texto}
+                onChange={(e) => setTexto(e.target.value)}
+                onKeyDown={(e) => {
+                    if (e.key === 'Escape') setEditando(false);
+                    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey))
+                        guardar();
+                }}
+                rows={Math.min(18, Math.max(6, texto.split('\n').length + 2))}
+                autoFocus
+                className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm leading-relaxed shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30"
+            />
+            {error && <p className="text-xs text-destructive">{error}</p>}
+            <div className="flex items-center justify-end gap-2">
+                <span className="mr-auto text-xs text-muted-foreground">
+                    {texto.length} caracteres · Ctrl+Enter guarda
+                </span>
+                <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setEditando(false)}
+                    disabled={guardando}
+                >
+                    Cancelar
+                </Button>
+                <Button
+                    size="sm"
+                    onClick={guardar}
+                    disabled={
+                        guardando ||
+                        texto.trim() === '' ||
+                        texto === template.content
+                    }
+                >
+                    {guardando ? (
+                        <LoaderCircle className="animate-spin" />
+                    ) : (
+                        <Check />
+                    )}
+                    Guardar
+                </Button>
+            </div>
+        </div>
+    );
 }
 
 /**
@@ -379,9 +474,7 @@ export default function SalesTemplatesList({
                                     </Badge>
                                 </CardHeader>
                                 <CardContent className="flex flex-1 flex-col gap-4">
-                                    <p className="text-sm leading-relaxed whitespace-pre-line text-foreground/90">
-                                        {template.content}
-                                    </p>
+                                    <Texto template={template} />
                                     <Imagenes
                                         template={template}
                                         max={maxImagenes}

@@ -28,6 +28,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     })->name('dashboard');
 
     Route::get('sales-templates', [SalesTemplateController::class, 'index'])->name('sales-templates.index');
+    Route::patch('sales-templates/{template}', [SalesTemplateController::class, 'update'])->name('sales-templates.update');
     Route::post('sales-templates/{template}/imagenes', [SalesTemplateController::class, 'subirImagen'])->name('sales-templates.imagenes.store');
     Route::delete('sales-templates/imagenes/{imagen}', [SalesTemplateController::class, 'borrarImagen'])->name('sales-templates.imagenes.destroy');
 

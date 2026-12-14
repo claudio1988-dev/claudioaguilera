@@ -88,4 +88,21 @@ class SalesTemplateTest extends TestCase
             ->assertSessionHasErrors('imagen');
         $this->assertSame(\App\Http\Controllers\SalesTemplateController::MAX_IMAGENES, $t->imagenes()->count());
     }
+
+    public function test_el_texto_se_edita_y_no_se_pisa_al_volver_a_sembrar()
+    {
+        $this->seed(SalesTemplateSeeder::class);
+        $t = SalesTemplate::where('industry', 'Ópticas')->where('channel', 'WhatsApp')->firstOrFail();
+
+        $this->patch("/sales-templates/{$t->id}", ['content' => 'x'])->assertRedirect(route('login'));
+
+        $this->actingAs(User::factory()->create());
+        $this->patch("/sales-templates/{$t->id}", ['content' => ''])->assertSessionHasErrors('content');
+        $this->patch("/sales-templates/{$t->id}", ['content' => "  Hola\r\nequipo  "])->assertSessionHasNoErrors();
+        $this->assertSame("Hola\nequipo", $t->fresh()->content);
+
+        $this->seed(SalesTemplateSeeder::class);
+        $this->assertSame("Hola\nequipo", $t->fresh()->content);
+        $this->assertSame(15, SalesTemplate::count());
+    }
 }
