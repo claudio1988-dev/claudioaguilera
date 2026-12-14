@@ -7,6 +7,7 @@ use App\Http\Controllers\ContactController;
 use App\Http\Controllers\SalesTemplateController;
 use App\Http\Controllers\ClienteController;
 use App\Http\Controllers\ProyectoController;
+use App\Http\Controllers\ProspectoController;
 
 Route::get('/', function () {
     return Inertia::render('HomePage');
@@ -30,6 +31,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::resource('clientes', ClienteController::class)->parameters(['clientes' => 'cliente']);
     Route::resource('proyectos', ProyectoController::class)->except('show')->parameters(['proyectos' => 'proyecto']);
+
+    // Prospección: directorio por rubro y ciudad, con el historial de cada contacto.
+    Route::get('prospectos', [ProspectoController::class, 'index'])->name('prospectos.index');
+    Route::post('prospectos', [ProspectoController::class, 'store'])->name('prospectos.store');
+    Route::post('prospectos/importar', [ProspectoController::class, 'importar'])->name('prospectos.importar');
+    Route::patch('prospectos/{prospecto}', [ProspectoController::class, 'update'])->name('prospectos.update');
+    Route::delete('prospectos/{prospecto}', [ProspectoController::class, 'destroy'])->name('prospectos.destroy');
+    Route::post('prospectos/{prospecto}/contactos', [ProspectoController::class, 'contactar'])->name('prospectos.contactar');
+    Route::post('prospectos/{prospecto}/cliente', [ProspectoController::class, 'convertir'])->name('prospectos.convertir');
 });
 
 require __DIR__.'/settings.php';

@@ -1,0 +1,149 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Cliente;
+use App\Models\Prospecto;
+use App\Models\SalesTemplate;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
+use Tests\TestCase;
+
+class ProspectosTest extends TestCase
+{
+    use RefreshDatabase;
+
+    /** Como llega desde la planilla: con el número de fila del editor delante y columnas que no se usan. */
+    private const PLANILLA = "DIRECTORIO DE ÓPTICAS — SAN FERNANDO\n"
+        ."2\t#\tCiudad\tNombre Óptica\tSector / Calle\tDirección\tWhatsApp / Móvil\tLink Directo WhatsApp\tFijo / Call Center\tTipo de Contacto\tSitio Web / Red Social\tRating Maps\tReseñas\tEstado Prospección\n"
+        ."3\t1\tSan Fernando\tOpticasPlus San Fernando\tAv. Manuel Rodríguez\tAv. Manuel Rodríguez 714, San Fernando\t+56 9 3218 5480\tAbrir WhatsApp\t\tMóvil (Probable WhatsApp)\thttp://opticasplus.cl/\t5,0\t9\tPendiente\n"
+        ."8\t6\tSan Fernando\tGMO (San Fernando)\tAv. Bernardo O'Higgins\tAv. Bernardo O'Higgins 636, San Fernando\t\t\t600 822 0200\tSolo Fijo / Call Center\thttps://gmo.cl/\t4,9\t73\tPendiente\n"
+        ."15\t13\tSanta Cruz\tOpticas Plus Santa Cruz 2\tAv. Rafael Casanova\tAv. Rafael Casanova 149, Santa Cruz\t+56 9 4687 6456\tAbrir WhatsApp\t\tMóvil (Probable WhatsApp)\thttp://opticasplus.cl/\t4,1\t17\tPendiente\n"
+        ."21\t19\tSanta Cruz\tOPTICA SANTA CRUZ\tJosé Toribio Medina\tJosé Toribio Medina 48, Santa Cruz\n"
+        ."22\t20\t\t\t\n";
+
+    private function usuario(): User
+    {
+        return User::factory()->create();
+    }
+
+    public function test_las_visitas_van_al_login()
+    {
+        $this->get('/prospectos')->assertRedirect(route('login'));
+        $this->post('/prospectos/importar', ['rubro' => 'Ópticas', 'texto' => self::PLANILLA])->assertRedirect(route('login'));
+        $this->assertSame(0, Prospecto::count());
+    }
+
+    public function test_importa_la_planilla_reconociendo_las_columnas_por_su_titulo()
+    {
+        $this->actingAs($this->usuario())
+            ->post('/prospectos/importar', ['rubro' => 'Ópticas', 'texto' => self::PLANILLA])
+            ->assertSessionHas('mensaje', fn ($m) => str_contains($m, '4 nuevos') && str_contains($m, '1 filas'));
+
+        $plus = Prospecto::where('nombre', 'OpticasPlus San Fernando')->firstOrFail();
+        $this->assertSame(['Ópticas', 'San Fernando', 'Av. Manuel Rodríguez 714, San Fernando', '56932185480', null, 'http://opticasplus.cl/', 5.0, 9, 'pendiente'],
+            [$plus->rubro, $plus->ciudad, $plus->direccion, $plus->whatsapp, $plus->telefono, $plus->sitio_web, $plus->rating, $plus->resenas, $plus->estado]);
+
+        $gmo = Prospecto::where('nombre', 'GMO (San Fernando)')->firstOrFail();
+        $this->assertNull($gmo->whatsapp);
+        $this->assertSame('600 822 0200', $gmo->telefono);
+        $this->assertSame(4.9, $gmo->rating);
+
+        // La fila cortada entra con lo que trae.
+        $this->assertSame('José Toribio Medina 48, Santa Cruz', Prospecto::where('nombre', 'OPTICA SANTA CRUZ')->value('direccion'));
+    }
+
+    public function test_importar_de_nuevo_no_duplica_ni_pisa_lo_corregido()
+    {
+        $this->actingAs($this->usuario());
+        $this->post('/prospectos/importar', ['rubro' => 'Ópticas', 'texto' => self::PLANILLA]);
+
+        $plus = Prospecto::where('nombre', 'OpticasPlus San Fernando')->firstOrFail();
+        $plus->update(['direccion' => 'Corregida a mano', 'estado' => 'reunion']);
+
+        $this->post('/prospectos/importar', ['rubro' => 'Ópticas', 'texto' => self::PLANILLA])
+            ->assertSessionHas('mensaje', fn ($m) => str_contains($m, '4 ya estaban'));
+
+        $this->assertSame(4, Prospecto::count());
+        $this->assertSame(['Corregida a mano', 'reunion'], [$plus->fresh()->direccion, $plus->fresh()->estado]);
+    }
+
+    public function test_sin_titulos_avisa_en_vez_de_cargar_basura()
+    {
+        $this->actingAs($this->usuario())
+            ->post('/prospectos/importar', ['rubro' => 'Ópticas', 'texto' => "1\tSan Fernando\tÓptica X"])
+            ->assertSessionHasErrors('texto');
+
+        $this->assertSame(0, Prospecto::count());
+    }
+
+    public function test_la_lista_va_por_rubro_y_ciudad()
+    {
+        Prospecto::create(['rubro' => 'Ópticas', 'ciudad' => 'Santa Cruz', 'nombre' => 'B']);
+        Prospecto::create(['rubro' => 'Cabañas', 'ciudad' => 'Pichilemu', 'nombre' => 'C']);
+        Prospecto::create(['rubro' => 'Ópticas', 'ciudad' => 'San Fernando', 'nombre' => 'A']);
+
+        $this->actingAs($this->usuario())
+            ->get('/prospectos')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('prospectos/index')
+                ->where('prospectos.0.nombre', 'C')
+                ->where('prospectos.1.ciudad', 'San Fernando')
+                ->where('prospectos.2.ciudad', 'Santa Cruz')
+                ->where('rubros', ['Cabañas', 'Ópticas'])
+            );
+    }
+
+    public function test_contactar_anota_el_contacto_y_agenda_el_seguimiento()
+    {
+        $p = Prospecto::create(['rubro' => 'Ópticas', 'ciudad' => 'San Fernando', 'nombre' => 'Óptica X', 'whatsapp' => '56932185480']);
+        $plantilla = SalesTemplate::create(['industry' => 'Ópticas', 'channel' => 'WhatsApp', 'content' => 'Hola']);
+
+        $this->actingAs($this->usuario())
+            ->post("/prospectos/{$p->id}/contactos", ['canal' => 'whatsapp', 'sales_template_id' => $plantilla->id, 'mensaje' => 'Hola', 'seguimiento_en_dias' => 3])
+            ->assertSessionHas('mensaje');
+
+        $p->refresh();
+        $this->assertSame('contactado', $p->estado);
+        $this->assertNotNull($p->ultimo_contacto);
+        $this->assertSame(now()->addDays(3)->toDateString(), $p->proximo_seguimiento->toDateString());
+        $this->assertSame($plantilla->id, $p->contactos()->first()->sales_template_id);
+
+        // Una nota no cuenta como contacto ni retrocede el estado.
+        $p->update(['estado' => 'reunion']);
+        $this->post("/prospectos/{$p->id}/contactos", ['canal' => 'nota', 'mensaje' => 'Decide la dueña']);
+        $this->assertSame('reunion', $p->fresh()->estado);
+        $this->assertSame(2, $p->contactos()->count());
+    }
+
+    public function test_cambia_el_estado_y_valida_el_whatsapp()
+    {
+        $p = Prospecto::create(['rubro' => 'Ópticas', 'ciudad' => 'San Fernando', 'nombre' => 'Óptica X']);
+        $this->actingAs($this->usuario());
+
+        $this->patch("/prospectos/{$p->id}", ['estado' => 'respondio'])->assertSessionHasNoErrors();
+        $this->assertSame('respondio', $p->fresh()->estado);
+
+        $this->patch("/prospectos/{$p->id}", ['whatsapp' => '9 5853 0201'])->assertSessionHasNoErrors();
+        $this->assertSame('56958530201', $p->fresh()->whatsapp);
+
+        $this->patch("/prospectos/{$p->id}", ['whatsapp' => '72 271 2061'])->assertSessionHasErrors('whatsapp');
+        $this->patch("/prospectos/{$p->id}", ['estado' => 'inventado'])->assertSessionHasErrors('estado');
+    }
+
+    public function test_ganado_pasa_a_clientes_una_sola_vez()
+    {
+        $p = Prospecto::create(['rubro' => 'Ópticas', 'ciudad' => 'Santa Cruz', 'nombre' => 'Óptica Casanova', 'whatsapp' => '56953022452', 'direccion' => 'Av. Rafael Casanova 120']);
+        $this->actingAs($this->usuario());
+
+        $this->post("/prospectos/{$p->id}/cliente")->assertRedirect();
+        $this->post("/prospectos/{$p->id}/cliente")->assertRedirect();
+
+        $this->assertSame(1, Cliente::count());
+        $cliente = Cliente::first();
+        $this->assertSame(['Óptica Casanova', 'Ópticas', 'Santa Cruz', '+56953022452', 'activo'], [$cliente->nombre, $cliente->rubro, $cliente->ciudad, $cliente->telefono, $cliente->estado]);
+        $this->assertSame(['ganado', $cliente->id], [$p->fresh()->estado, $p->fresh()->cliente_id]);
+    }
+}
