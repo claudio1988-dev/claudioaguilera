@@ -26,9 +26,11 @@ class SalesTemplateTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('sales-templates/index')
-                ->has('templates', 11)
+                ->has('templates', 15)
                 ->where('templates.0.industry', 'Alimentos y Consumo Masivo')
-                ->where('templates.10.industry', 'Turismo y Hospedaje')
             );
+
+        // Las cuatro de ópticas: primer contacto, correo, seguimiento y tienda online.
+        $this->assertSame(4, \App\Models\SalesTemplate::where('industry', 'Ópticas')->count());
     }
 }

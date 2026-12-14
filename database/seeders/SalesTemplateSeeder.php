@@ -68,6 +68,26 @@ class SalesTemplateSeeder extends Seeder
                 'channel' => 'WhatsApp',
                 'content' => 'Hola, soy Claudio Aguilera. Les escribo porque desarrollé LunaSuite, una plataforma pensada para PyMEs que reúne CRM, ventas e inventario en un solo lugar, para dejar atrás las planillas y los sistemas que no conversan entre sí. Funciona con una suscripción mensual accesible y se puede empezar a usar de inmediato, sin desarrollar nada desde cero. Pueden conocerla en www.lunasuite.cl. ¿Les interesaría ver una demo de 15 minutos aplicada a su negocio?',
             ],
+            [
+                'industry' => 'Ópticas',
+                'channel' => 'WhatsApp',
+                'content' => 'Hola, soy Claudio Aguilera. Les escribo porque trabajo con ópticas que manejan la agenda, las recetas, las ventas de mesón y la tienda online en sistemas separados, o derechamente en papel. Hace poco renové por completo el sistema de Ópticas Sabayaty: reserva de horas en línea, ficha con la receta del tecnólogo que pasa directo a la nota de venta, precio de los cristales según la graduación, stock por sucursal, facturación electrónica con el SII y tienda online con probador virtual por cámara. Todo sin detener la atención ni un día. Pueden verlo en www.opticasabayaty.cl. ¿Cómo están manejando hoy las recetas y la venta de cristales?',
+            ],
+            [
+                'industry' => 'Ópticas',
+                'channel' => 'Email',
+                'content' => "Asunto: Agenda, recetas y ventas de su óptica en un solo sistema\n\nHola, [nombre]:\n\nSoy Claudio Aguilera y desarrollo sistemas a medida. Trabajo con ópticas, y hace poco terminé de renovar la plataforma de Ópticas Sabayaty y de su distribuidora, Concanon.\n\nEn muchas ópticas la hora se agenda en un cuaderno o por WhatsApp, la receta queda en papel y la venta se vuelve a escribir en otro sistema. En Sabayaty hoy todo está conectado:\n\n- Reserva de horas en línea y ficha del paciente con su receta.\n- La receta pasa a la nota de venta validando el RUT del paciente, y el precio de los cristales sale de la matriz según la graduación.\n- Stock por sucursal, caja y facturación electrónica con el SII.\n- Tienda online con probador virtual por cámara y campañas por WhatsApp a sus pacientes.\n\nEl cambio se hizo sin detener la atención ni un día. Su gerente lo resume así: \"Lo que más valoro es la respuesta: cada ajuste que pedimos llega rápido y bien hecho.\"\n\nPueden ver el caso completo en www.claudioaguilera.cl/casos/concanon-opticas-sabayaty.\n\n¿Les acomoda una llamada de 15 minutos esta semana para conocer cómo funciona hoy su óptica?\n\nSaludos,\nClaudio Aguilera\nwww.claudioaguilera.cl",
+            ],
+            [
+                'industry' => 'Ópticas',
+                'channel' => 'WhatsApp (seguimiento)',
+                'content' => 'Hola de nuevo, soy Claudio Aguilera. Les escribí hace unos días por el sistema para ópticas. Les dejo el caso de Ópticas Sabayaty, donde reemplazamos el sistema antiguo sin detener la atención: www.claudioaguilera.cl/casos/concanon-opticas-sabayaty. Si les sirve, en 15 minutos les muestro cómo una hora agendada termina en una nota de venta con la receta ya cargada. ¿Les acomoda esta semana?',
+            ],
+            [
+                'industry' => 'Ópticas',
+                'channel' => 'WhatsApp (tienda online)',
+                'content' => 'Hola, soy Claudio Aguilera. Les escribo porque desarrollo tiendas online pensadas para ópticas: catálogo de armazones con filtros por tipo y público, pedido del armazón con sus cristales y un probador virtual para que el cliente se pruebe los lentes con la cámara del celular. Es lo que implementamos en www.opticasabayaty.cl, conectado al stock real de sus sucursales y a la reserva de horas. ¿Hoy venden armazones por internet o solo en la óptica?',
+            ],
         ];
 
         foreach ($templates as $template) {
