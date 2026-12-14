@@ -34,6 +34,7 @@ class ProspectoController extends Controller
             'estados' => Prospecto::ESTADOS,
             'enConversacion' => Prospecto::EN_CONVERSACION,
             'canales' => Prospecto::CANALES,
+            'motivosDescarte' => Prospecto::MOTIVOS_DESCARTE,
             'tiposDocumento' => \App\Models\ProspectoDocumento::TIPOS,
             'plantillas' => SalesTemplate::with('imagenes')->orderBy('industry')->orderBy('channel')->get(['id', 'industry', 'channel', 'content']),
             'rubros' => Prospecto::distinct()->orderBy('rubro')->pluck('rubro'),
@@ -164,9 +165,15 @@ class ProspectoController extends Controller
             'rating' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:5'],
             'resenas' => ['sometimes', 'nullable', 'integer', 'min:0'],
             'estado' => ['sometimes', Rule::in(array_keys(Prospecto::ESTADOS))],
+            'motivo_descarte' => ['sometimes', 'nullable', Rule::in(array_keys(Prospecto::MOTIVOS_DESCARTE))],
             'proximo_seguimiento' => ['sometimes', 'nullable', 'date'],
             'notas' => ['sometimes', 'nullable', 'string', 'max:5000'],
         ]);
+
+        // El motivo sólo vale mientras siga descartado.
+        if (isset($datos['estado']) && $datos['estado'] !== 'descartado') {
+            $datos['motivo_descarte'] = null;
+        }
 
         if (array_key_exists('whatsapp', $datos) && filled($datos['whatsapp'])) {
             $numero = Prospecto::normalizarWhatsapp($datos['whatsapp']);

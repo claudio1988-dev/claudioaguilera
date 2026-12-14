@@ -37,8 +37,8 @@ class WhatsappTest extends TestCase
 
         Http::fake([
             'graph.facebook.com/*/111222333/messages' => Http::sequence()->whenEmpty(Http::response(['messages' => [['id' => 'wamid.SALIENTE'.uniqid()]]])),
-            // Lo demás (por ejemplo, los datos del número al conectar).
-            'graph.facebook.com/*' => Http::response(['display_phone_number' => '+56 9 5427 7834', 'verified_name' => 'Claudio Aguilera'], 200),
+            // Lo demás (los datos del número al conectar, la subida de un archivo).
+            'graph.facebook.com/*' => Http::response(['id' => 'media-123', 'display_phone_number' => '+56 9 5427 7834', 'verified_name' => 'Claudio Aguilera'], 200),
         ]);
     }
 
@@ -212,5 +212,26 @@ class WhatsappTest extends TestCase
         $this->assertSame('pendiente', $b->fresh()->estado);
         Http::assertSent(fn (Request $r) => ($r['type'] ?? null) === 'template' && $r['to'] === '56911112222' && $r['template']['components'][0]['parameters'][0]['text'] === 'Óptica Uno');
         Http::assertNotSent(fn (Request $r) => ($r['to'] ?? null) === '56933334444' && ($r['type'] ?? null) === 'template');
+    }
+
+    public function test_la_cotizacion_se_envia_por_whatsapp_solo_dentro_de_las_24_horas()
+    {
+        \Illuminate\Support\Facades\Storage::fake('local');
+        $p = $this->prospecto(['estado' => 'propuesta']);
+        $this->actingAs(User::factory()->create())->post("/prospectos/{$p->id}/documentos", [
+            'archivo' => \Illuminate\Http\UploadedFile::fake()->createWithContent('cotizacion.pdf', "%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF"),
+            'tipo' => 'cotizacion',
+        ]);
+        $doc = $p->documentos()->firstOrFail();
+
+        // Nunca ha escrito: Meta no deja mandar archivos.
+        $this->post("/prospectos/documentos/{$doc->id}/whatsapp")->assertSessionHasErrors('whatsapp');
+        Http::assertNotSent(fn (Request $r) => str_contains($r->url(), '/messages'));
+
+        WhatsappConversacion::where('telefono', '56911112222')->update(['ultimo_entrante_en' => now()->subHour()]);
+        $this->post("/prospectos/documentos/{$doc->id}/whatsapp")->assertSessionHasNoErrors();
+
+        Http::assertSent(fn (Request $r) => str_contains($r->url(), '/messages') && $r['type'] === 'document' && $r['document']['filename'] === 'cotizacion.pdf');
+        $this->assertStringContainsString('enviada por WhatsApp', $p->contactos()->first()->mensaje);
     }
 }

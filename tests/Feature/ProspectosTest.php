@@ -191,4 +191,32 @@ class ProspectosTest extends TestCase
         auth()->logout();
         $this->get("/prospectos/documentos/{$doc->id}")->assertRedirect(route('login'));
     }
+
+    public function test_la_cotizacion_agenda_el_seguimiento()
+    {
+        \Illuminate\Support\Facades\Storage::fake('local');
+        $p = Prospecto::create(['rubro' => 'Ópticas', 'ciudad' => 'Rancagua', 'nombre' => 'Óptica Tres', 'estado' => 'reunion']);
+
+        $this->actingAs($this->usuario())->post("/prospectos/{$p->id}/documentos", [
+            'archivo' => \Illuminate\Http\UploadedFile::fake()->create('cotizacion.pdf', 10, 'application/pdf'),
+            'tipo' => 'cotizacion',
+            'seguimiento_en_dias' => 3,
+        ])->assertSessionHas('mensaje', fn ($m) => str_contains($m, 'Seguimiento el'));
+
+        $this->assertSame(now()->addDays(3)->toDateString(), $p->fresh()->proximo_seguimiento->toDateString());
+    }
+
+    public function test_el_descarte_guarda_el_motivo_y_se_borra_al_reactivar()
+    {
+        $p = Prospecto::create(['rubro' => 'Ópticas', 'ciudad' => 'Rancagua', 'nombre' => 'Óptica Cuatro', 'estado' => 'propuesta']);
+        $this->actingAs($this->usuario());
+
+        $this->patch("/prospectos/{$p->id}", ['estado' => 'descartado', 'motivo_descarte' => 'precio'])->assertSessionHasNoErrors();
+        $this->assertSame(['descartado', 'precio'], [$p->fresh()->estado, $p->fresh()->motivo_descarte]);
+
+        $this->patch("/prospectos/{$p->id}", ['estado' => 'descartado', 'motivo_descarte' => 'inventado'])->assertSessionHasErrors('motivo_descarte');
+
+        $this->patch("/prospectos/{$p->id}", ['estado' => 'respondio']);
+        $this->assertNull($p->fresh()->motivo_descarte);
+    }
 }

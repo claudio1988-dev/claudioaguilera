@@ -22,6 +22,16 @@ class Prospecto extends Model
     /** Los que siguen conversando. */
     public const EN_CONVERSACION = ['respondio', 'reunion', 'propuesta'];
 
+    /** Por qué se descartó: para ver dónde se pierden las ventas. */
+    public const MOTIVOS_DESCARTE = [
+        'precio' => 'Precio',
+        'ya_tiene' => 'Ya tiene sistema',
+        'no_responde' => 'No responde',
+        'no_interesa' => 'No le interesa',
+        'momento' => 'No es el momento',
+        'otro' => 'Otro',
+    ];
+
     public const CANALES = [
         'whatsapp' => 'WhatsApp',
         'email' => 'Correo',
@@ -32,7 +42,7 @@ class Prospecto extends Model
 
     protected $fillable = [
         'rubro', 'ciudad', 'nombre', 'sector', 'direccion', 'whatsapp', 'telefono', 'sitio_web',
-        'rating', 'resenas', 'estado', 'ultimo_contacto', 'proximo_seguimiento', 'notas', 'cliente_id',
+        'rating', 'resenas', 'estado', 'motivo_descarte', 'ultimo_contacto', 'proximo_seguimiento', 'notas', 'cliente_id',
     ];
 
     protected $casts = [

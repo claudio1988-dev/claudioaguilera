@@ -45,6 +45,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('prospectos/{prospecto}/contactos', [ProspectoController::class, 'contactar'])->name('prospectos.contactar');
     Route::post('prospectos/{prospecto}/cliente', [ProspectoController::class, 'convertir'])->name('prospectos.convertir');
     Route::post('prospectos/{prospecto}/documentos', [\App\Http\Controllers\ProspectoDocumentoController::class, 'store'])->name('prospectos.documentos.store');
+    Route::post('prospectos/documentos/{documento}/whatsapp', [\App\Http\Controllers\ProspectoDocumentoController::class, 'whatsapp'])->name('prospectos.documentos.whatsapp');
     Route::get('prospectos/documentos/{documento}', [\App\Http\Controllers\ProspectoDocumentoController::class, 'show'])->name('prospectos.documentos.show');
     Route::delete('prospectos/documentos/{documento}', [\App\Http\Controllers\ProspectoDocumentoController::class, 'destroy'])->name('prospectos.documentos.destroy');
 

@@ -56,6 +56,7 @@ type Prospecto = {
     rating: number | null;
     resenas: number | null;
     estado: string;
+    motivo_descarte: string | null;
     ultimo_contacto: string | null;
     proximo_seguimiento: string | null;
     notas: string | null;
@@ -72,6 +73,7 @@ type Props = {
     enConversacion: string[];
     canales: Record<string, string>;
     tiposDocumento: Record<string, string>;
+    motivosDescarte: Record<string, string>;
     plantillas: Plantilla[];
     rubros: string[];
     hoy: string;
@@ -194,6 +196,15 @@ export default function ProspectosIndex(props: Props) {
     };
     const hayFiltros = !!(f.buscar || f.ciudad || f.estado || f.vista);
 
+    // Lo cotizado: la última cotización con monto de cada prospecto.
+    const montoDe = (p: Prospecto) => p.documentos.find((d) => d.tipo === 'cotizacion' && d.monto)?.monto ?? 0;
+    const abiertas = base.filter((p) => enConversacion.includes(p.estado) && montoDe(p) > 0);
+    const enJuego = abiertas.reduce((t, p) => t + montoDe(p), 0);
+    const ganado = base.filter((p) => p.estado === 'ganado').reduce((t, p) => t + montoDe(p), 0);
+    const motivos = base
+        .filter((p) => p.estado === 'descartado')
+        .reduce<Record<string, number>>((m, p) => ({ ...m, [p.motivo_descarte ?? '']: (m[p.motivo_descarte ?? ''] ?? 0) + 1 }), {});
+
     return (
         <AppLayout breadcrumbs={[{ title: 'Prospectos', href: '/prospectos' }]}>
             <Head title="Prospectos" />
@@ -246,6 +257,29 @@ export default function ProspectosIndex(props: Props) {
                     />
                     <Cifra titulo="Ganados" cifra={cuenta.ganados} activa={f.estado === 'ganado'} onClick={() => cambiar({ estado: f.estado === 'ganado' ? '' : 'ganado', vista: '' })} />
                 </div>
+
+                {(enJuego > 0 || ganado > 0) && (
+                    <div className="flex flex-wrap items-center gap-x-6 gap-y-1 rounded-xl border border-violet-200 bg-violet-50/60 px-4 py-2.5 text-sm dark:border-violet-500/30 dark:bg-violet-500/10">
+                        <button type="button" onClick={() => cambiar({ estado: 'conversacion', vista: '' })} className="text-left hover:underline">
+                            <span className="font-semibold tabular-nums">{pesos(enJuego)}</span> en juego · {abiertas.length}{' '}
+                            {abiertas.length === 1 ? 'cotización abierta' : 'cotizaciones abiertas'} (neto)
+                        </button>
+                        {ganado > 0 && (
+                            <span className="text-muted-foreground">
+                                Ganado: <span className="font-medium tabular-nums text-foreground">{pesos(ganado)}</span>
+                            </span>
+                        )}
+                    </div>
+                )}
+                {f.estado === 'descartado' && Object.keys(motivos).length > 0 && (
+                    <p className="text-sm text-muted-foreground">
+                        Por qué se perdieron:{' '}
+                        {Object.entries(motivos)
+                            .sort((a, b) => b[1] - a[1])
+                            .map(([k, n]) => `${props.motivosDescarte[k] ?? 'Sin motivo'} ${n}`)
+                            .join(' · ')}
+                    </p>
+                )}
 
                 <div className="sticky top-0 z-10 -mx-4 flex flex-wrap gap-2 border-b border-sidebar-border/50 bg-background/95 px-4 py-2 backdrop-blur">
                     <div className="relative min-w-56 flex-1">
@@ -392,11 +426,38 @@ function Cifra({ titulo, cifra, activa, alerta = false, onClick }: { titulo: str
 
 /** El estado como selector con color: se cambia sin abrir nada. */
 function SelectorEstado({ p, estados }: { p: Prospecto; estados: Record<string, string> }) {
+    const [motivo, setMotivo] = useState(false);
+    const motivos = usePage<{ motivosDescarte: Record<string, string> }>().props.motivosDescarte;
+    const guardar = (datos: Record<string, string | null>) => router.patch(`/prospectos/${p.id}`, datos, { preserveScroll: true, preserveState: true });
+
     return (
+        <>
+        <Dialog open={motivo} onOpenChange={setMotivo}>
+            <DialogContent className="sm:max-w-sm">
+                <DialogHeader>
+                    <DialogTitle>¿Por qué se descarta?</DialogTitle>
+                    <DialogDescription>{p.nombre}</DialogDescription>
+                </DialogHeader>
+                <div className="grid grid-cols-2 gap-2">
+                    {Object.entries(motivos).map(([k, v]) => (
+                        <Button
+                            key={k}
+                            variant="outline"
+                            onClick={() => {
+                                setMotivo(false);
+                                guardar({ estado: 'descartado', motivo_descarte: k });
+                            }}
+                        >
+                            {v}
+                        </Button>
+                    ))}
+                </div>
+            </DialogContent>
+        </Dialog>
         <select
             value={p.estado}
             onClick={(e) => e.stopPropagation()}
-            onChange={(e) => router.patch(`/prospectos/${p.id}`, { estado: e.target.value }, { preserveScroll: true, preserveState: true })}
+            onChange={(e) => (e.target.value === 'descartado' ? setMotivo(true) : guardar({ estado: e.target.value }))}
             aria-label={`Estado de ${p.nombre}`}
             className={`h-7 cursor-pointer appearance-none rounded-full border-0 py-0 pl-2.5 pr-6 text-xs font-medium ring-1 ring-inset focus:ring-2 ${COLOR_ESTADO[p.estado] ?? COLOR_ESTADO.pendiente}`}
             style={{
@@ -409,6 +470,7 @@ function SelectorEstado({ p, estados }: { p: Prospecto; estados: Record<string, 
         >
             {Object.entries(estados).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </select>
+        </>
     );
 }
 
@@ -423,6 +485,7 @@ function Fila({ p, estados, hoy, canales, onContactar, onFicha }: {
     const seguimiento = p.proximo_seguimiento && !['ganado', 'descartado'].includes(p.estado) ? cuando(p.proximo_seguimiento, hoy) : null;
     const ultimo = p.contactos.find((c) => c.canal !== 'nota');
     const cotizacion = p.documentos.find((d) => d.tipo === 'cotizacion');
+    const motivos = usePage<{ motivosDescarte: Record<string, string> }>().props.motivosDescarte;
     // Con WhatsApp conectado, el número abre el chat en una burbuja; si no, WhatsApp Web.
     const conectado = !!usePage<{ whatsappConectado?: boolean }>().props.whatsappConectado;
 
@@ -517,6 +580,8 @@ function Fila({ p, estados, hoy, canales, onContactar, onFicha }: {
                         <span className={`inline-flex items-center gap-1 font-medium ${seguimiento.vencido ? 'text-red-600 dark:text-red-400' : seguimiento.hoy ? 'text-amber-700 dark:text-amber-400' : ''}`}>
                             <CalendarClock className="h-3 w-3" /> Seguimiento {seguimiento.texto}
                         </span>
+                    ) : p.estado === 'descartado' && p.motivo_descarte ? (
+                        motivos[p.motivo_descarte] ?? p.motivo_descarte
                     ) : ultimo ? (
                         `${canales[ultimo.canal] ?? ultimo.canal} ${hace(ultimo.created_at, hoy)}`
                     ) : (
@@ -819,8 +884,9 @@ function Ficha({ p, estados, canales, tiposDocumento, rubros, rubroActual, ciuda
     const existente = p && p !== 'nuevo' ? p : null;
     const form = useForm({
         rubro: '', ciudad: '', nombre: '', sector: '', direccion: '', whatsapp: '', telefono: '', sitio_web: '',
-        rating: '', resenas: '', estado: 'pendiente', proximo_seguimiento: '', notas: '',
+        rating: '', resenas: '', estado: 'pendiente', motivo_descarte: '', proximo_seguimiento: '', notas: '',
     });
+    const motivos = usePage<{ motivosDescarte: Record<string, string> }>().props.motivosDescarte;
     const nota = useForm({ canal: 'nota', mensaje: '' });
 
     useEffect(() => {
@@ -838,6 +904,7 @@ function Ficha({ p, estados, canales, tiposDocumento, rubros, rubroActual, ciuda
             rating: existente?.rating != null ? String(existente.rating) : '',
             resenas: existente?.resenas != null ? String(existente.resenas) : '',
             estado: existente?.estado ?? 'pendiente',
+            motivo_descarte: existente?.motivo_descarte ?? '',
             proximo_seguimiento: existente?.proximo_seguimiento?.slice(0, 10) ?? '',
             notas: existente?.notas ?? '',
         });
@@ -847,6 +914,7 @@ function Ficha({ p, estados, canales, tiposDocumento, rubros, rubroActual, ciuda
     const guardar = (e: React.FormEvent) => {
         e.preventDefault();
         const opciones = { preserveScroll: true, preserveState: true, onSuccess: () => !existente && onCerrar() };
+        form.transform((d) => ({ ...d, motivo_descarte: d.motivo_descarte || null }));
         if (existente) form.patch(`/prospectos/${existente.id}`, opciones);
         else form.post('/prospectos', opciones);
     };
@@ -923,7 +991,17 @@ function Ficha({ p, estados, canales, tiposDocumento, rubros, rubroActual, ciuda
                                     {Object.entries(estados).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                                 </select>
                             </label>
-                            {campo('proximo_seguimiento', 'Próximo seguimiento', { type: 'date', min: hoy })}
+                            {form.data.estado === 'descartado' ? (
+                                <label className="block">
+                                    <span className="mb-1 block text-xs font-medium text-muted-foreground">Motivo del descarte</span>
+                                    <select value={form.data.motivo_descarte} onChange={(e) => form.setData('motivo_descarte', e.target.value)} className={control}>
+                                        <option value="">Sin motivo</option>
+                                        {Object.entries(motivos).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                                    </select>
+                                </label>
+                            ) : (
+                                campo('proximo_seguimiento', 'Próximo seguimiento', { type: 'date', min: hoy })
+                            )}
                         </div>
                         <label className="block">
                             <span className="mb-1 block text-xs font-medium text-muted-foreground">Notas</span>
@@ -997,12 +1075,38 @@ const peso = (b: number) => (b >= 1048576 ? `${(b / 1048576).toFixed(1).replace(
 
 /** Cotizaciones y otros archivos del prospecto. Adjuntar una cotización la anota y avanza el estado. */
 function Documentos({ p, tipos, hoy }: { p: Prospecto; tipos: Record<string, string>; hoy: string }) {
-    const form = useForm<{ archivo: File | null; tipo: string; monto: string }>({ archivo: null, tipo: 'cotizacion', monto: '' });
+    const form = useForm<{ archivo: File | null; tipo: string; monto: string; seguimiento_en_dias: string }>({
+        archivo: null,
+        tipo: 'cotizacion',
+        monto: '',
+        seguimiento_en_dias: '3',
+    });
     const [input, setInput] = useState(0);
+    const conectado = !!usePage<{ whatsappConectado?: boolean }>().props.whatsappConectado;
+    const [enviando, setEnviando] = useState<number | null>(null);
+    const [errorEnvio, setErrorEnvio] = useState('');
+
+    const enviarPorWhatsapp = (d: Documento) => {
+        if (!confirm(`¿Enviar ${d.nombre} por WhatsApp a ${p.nombre}?`)) return;
+        setEnviando(d.id);
+        setErrorEnvio('');
+        router.post(`/prospectos/documentos/${d.id}/whatsapp`, {}, {
+            preserveScroll: true,
+            preserveState: true,
+            onSuccess: () => abrirChat({ prospectoId: p.id }),
+            onError: (e) => setErrorEnvio(e.whatsapp ?? 'No se pudo enviar.'),
+            onFinish: () => setEnviando(null),
+        });
+    };
+    const conSeguimiento = form.data.tipo === 'cotizacion' || form.data.tipo === 'propuesta';
 
     const subir = (e: React.FormEvent) => {
         e.preventDefault();
-        form.transform((d) => ({ ...d, monto: d.monto.replace(/\D/g, '') || null }));
+        form.transform((d) => ({
+            ...d,
+            monto: d.monto.replace(/\D/g, '') || null,
+            seguimiento_en_dias: conSeguimiento ? d.seguimiento_en_dias : null,
+        }));
         form.post(`/prospectos/${p.id}/documentos`, {
             forceFormData: true,
             preserveScroll: true,
@@ -1029,6 +1133,17 @@ function Documentos({ p, tipos, hoy }: { p: Prospecto; tipos: Record<string, str
                                     {d.monto ? ` · ${pesos(d.monto)} + IVA` : ''} · {peso(d.tamano)} · {hace(d.created_at, hoy)}
                                 </span>
                             </a>
+                            {conectado && p.whatsapp && (
+                                <button
+                                    type="button"
+                                    title="Enviar por WhatsApp"
+                                    disabled={enviando !== null}
+                                    onClick={() => enviarPorWhatsapp(d)}
+                                    className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-emerald-700 ring-1 ring-inset ring-emerald-200 hover:bg-emerald-50 disabled:opacity-50 dark:text-emerald-300 dark:ring-emerald-500/30 dark:hover:bg-emerald-500/10"
+                                >
+                                    <MessageCircle className="h-3.5 w-3.5" /> {enviando === d.id ? 'Enviando…' : 'Enviar'}
+                                </button>
+                            )}
                             <button
                                 type="button"
                                 title="Eliminar"
@@ -1041,6 +1156,7 @@ function Documentos({ p, tipos, hoy }: { p: Prospecto; tipos: Record<string, str
                     ))}
                 </ul>
             )}
+            {errorEnvio && <p className="mb-3 rounded-md bg-red-50 px-3 py-2 text-xs text-red-700 dark:bg-red-500/10 dark:text-red-300">{errorEnvio}</p>}
             <form onSubmit={subir} className="space-y-2 rounded-md border border-dashed border-sidebar-border p-3">
                 <input
                     key={input}
@@ -1065,6 +1181,17 @@ function Documentos({ p, tipos, hoy }: { p: Prospecto; tipos: Record<string, str
                             className={cn(control, 'w-44')}
                         />
                     )}
+                    {conSeguimiento && (
+                        <select
+                            value={form.data.seguimiento_en_dias}
+                            onChange={(e) => form.setData('seguimiento_en_dias', e.target.value)}
+                            title="Recordatorio para preguntar si la revisaron"
+                            className={cn(control, 'w-auto')}
+                        >
+                            <option value="0">Sin seguimiento</option>
+                            {[2, 3, 5, 7].map((n) => <option key={n} value={n}>Seguimiento en {n} días</option>)}
+                        </select>
+                    )}
                     <Button type="submit" variant="outline" disabled={!form.data.archivo || form.processing}>
                         <Paperclip /> {form.processing ? 'Subiendo…' : 'Adjuntar'}
                     </Button>
@@ -1072,7 +1199,7 @@ function Documentos({ p, tipos, hoy }: { p: Prospecto; tipos: Record<string, str
                 {(form.errors.archivo || form.errors.monto || form.errors.tipo) && (
                     <p className="text-xs text-red-600">{form.errors.archivo || form.errors.monto || form.errors.tipo}</p>
                 )}
-                <p className="text-xs text-muted-foreground">Una cotización o propuesta queda en el historial y pasa el prospecto a "Propuesta enviada".</p>
+                <p className="text-xs text-muted-foreground">Una cotización o propuesta queda en el historial, pasa el prospecto a "Propuesta enviada" y agenda el seguimiento.</p>
             </form>
         </div>
     );
