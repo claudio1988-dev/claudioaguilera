@@ -72,6 +72,7 @@ type Prospecto = {
     proximo_seguimiento: string | null;
     notas: string | null;
     cliente_id: number | null;
+    updated_at: string;
     contactos: Contacto[];
     documentos: Documento[];
 };
@@ -922,7 +923,7 @@ function Ficha({ p, estados, canales, tiposDocumento, rubros, rubroActual, ciuda
             notas: existente?.notas ?? '',
         });
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [p === 'nuevo' ? 'nuevo' : existente?.id]);
+    }, [p === 'nuevo' ? 'nuevo' : `${existente?.id}-${existente?.updated_at}`]);
 
     const guardar = (e: React.FormEvent) => {
         e.preventDefault();
@@ -1224,13 +1225,13 @@ const peso = (b: number) => (b >= 1048576 ? `${(b / 1048576).toFixed(1).replace(
 
 /** Cotizaciones y otros archivos del prospecto. Adjuntar una cotización la anota y avanza el estado. */
 function Documentos({ p, tipos, hoy }: { p: Prospecto; tipos: Record<string, string>; hoy: string }) {
-    const form = useForm<{ archivo: File | null; tipo: string; monto: string; seguimiento_en_dias: string }>({
-        archivo: null,
+    const form = useForm<{ tipo: string; monto: string; seguimiento_en_dias: string }>({
         tipo: 'cotizacion',
         monto: '',
         seguimiento_en_dias: '3',
     });
     const [input, setInput] = useState(0);
+    const [encima, setEncima] = useState(false);
     const conectado = !!usePage<{ whatsappConectado?: boolean }>().props.whatsappConectado;
     const [enviando, setEnviando] = useState<number | null>(null);
     const [cotizando, setCotizando] = useState(false);
@@ -1250,10 +1251,11 @@ function Documentos({ p, tipos, hoy }: { p: Prospecto; tipos: Record<string, str
     };
     const conSeguimiento = form.data.tipo === 'cotizacion' || form.data.tipo === 'propuesta';
 
-    const subir = (e: React.FormEvent) => {
-        e.preventDefault();
+    const subir = (archivo: File | undefined) => {
+        if (!archivo || form.processing) return;
         form.transform((d) => ({
             ...d,
+            archivo,
             monto: d.monto.replace(/\D/g, '') || null,
             seguimiento_en_dias: conSeguimiento ? d.seguimiento_en_dias : null,
         }));
@@ -1261,10 +1263,8 @@ function Documentos({ p, tipos, hoy }: { p: Prospecto; tipos: Record<string, str
             forceFormData: true,
             preserveScroll: true,
             preserveState: true,
-            onSuccess: () => {
-                form.reset();
-                setInput((n) => n + 1);
-            },
+            onSuccess: () => form.reset('monto'),
+            onFinish: () => setInput((n) => n + 1),
         });
     };
 
@@ -1313,14 +1313,7 @@ function Documentos({ p, tipos, hoy }: { p: Prospecto; tipos: Record<string, str
                 </ul>
             )}
             {errorEnvio && <p className="mb-3 rounded-md bg-red-50 px-3 py-2 text-xs text-red-700 dark:bg-red-500/10 dark:text-red-300">{errorEnvio}</p>}
-            <form onSubmit={subir} className="space-y-2 rounded-md border border-dashed border-sidebar-border p-3">
-                <input
-                    key={input}
-                    type="file"
-                    accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png"
-                    onChange={(e) => form.setData('archivo', e.target.files?.[0] ?? null)}
-                    className="block w-full text-sm file:mr-3 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-1.5 file:text-sm file:font-medium"
-                />
+            <div className="space-y-2 rounded-md border border-sidebar-border p-3">
                 <div className="flex flex-wrap gap-2">
                     <select value={form.data.tipo} onChange={(e) => form.setData('tipo', e.target.value)} className={cn(control, 'w-auto')}>
                         {Object.entries(tipos).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
@@ -1348,15 +1341,39 @@ function Documentos({ p, tipos, hoy }: { p: Prospecto; tipos: Record<string, str
                             {[2, 3, 5, 7].map((n) => <option key={n} value={n}>Seguimiento en {n} días</option>)}
                         </select>
                     )}
-                    <Button type="submit" variant="outline" disabled={!form.data.archivo || form.processing}>
-                        <Paperclip /> {form.processing ? 'Subiendo…' : 'Adjuntar'}
-                    </Button>
                 </div>
-                {(form.errors.archivo || form.errors.monto || form.errors.tipo) && (
-                    <p className="text-xs text-red-600">{form.errors.archivo || form.errors.monto || form.errors.tipo}</p>
+                {/* Se adjunta apenas se elige o se suelta: no hay un segundo paso que olvidar. */}
+                <label
+                    onDragOver={(e) => {
+                        e.preventDefault();
+                        setEncima(true);
+                    }}
+                    onDragLeave={() => setEncima(false)}
+                    onDrop={(e) => {
+                        e.preventDefault();
+                        setEncima(false);
+                        subir(e.dataTransfer.files?.[0]);
+                    }}
+                    className={`flex cursor-pointer flex-col items-center justify-center gap-1 rounded-md border-2 border-dashed px-3 py-5 text-center text-sm transition ${
+                        encima ? 'border-violet-400 bg-violet-50 dark:bg-violet-500/10' : 'border-sidebar-border hover:bg-muted/40'
+                    } ${form.processing ? 'pointer-events-none opacity-60' : ''}`}
+                >
+                    <FileUp className="h-5 w-5 text-muted-foreground" />
+                    <span className="font-medium">{form.processing ? 'Subiendo…' : `Adjuntar ${(tipos[form.data.tipo] ?? 'documento').toLowerCase()}`}</span>
+                    <span className="text-xs text-muted-foreground">Haz clic para elegir el archivo o arrástralo aquí. PDF, Word, Excel o imagen.</span>
+                    <input
+                        key={input}
+                        type="file"
+                        accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png"
+                        onChange={(e) => subir(e.target.files?.[0])}
+                        className="sr-only"
+                    />
+                </label>
+                {((form.errors as Record<string, string>).archivo || form.errors.monto || form.errors.tipo) && (
+                    <p className="text-xs text-red-600">{(form.errors as Record<string, string>).archivo || form.errors.monto || form.errors.tipo}</p>
                 )}
                 <p className="text-xs text-muted-foreground">Una cotización o propuesta queda en el historial, pasa el prospecto a "Propuesta enviada" y agenda el seguimiento.</p>
-            </form>
+            </div>
         </div>
     );
 }
