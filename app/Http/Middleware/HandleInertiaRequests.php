@@ -46,6 +46,8 @@ class HandleInertiaRequests extends Middleware
                 'user' => $request->user(),
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+            // Para mostrar las burbujas de WhatsApp sólo con la cuenta conectada.
+            'whatsappConectado' => fn () => $request->user() ? app(\App\Services\Whatsapp\Conexion::class)->conectado() : false,
             // Los avisos que deja el panel al guardar o al rechazar algo.
             'flash' => [
                 'mensaje' => fn () => $request->session()->get('mensaje'),

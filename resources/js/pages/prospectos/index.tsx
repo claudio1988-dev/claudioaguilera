@@ -5,7 +5,9 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import AppLayout from '@/layouts/app-layout';
 import { compartirTodo, copiarImagen, puedeCompartirImagenes } from '@/lib/envio-con-imagenes';
-import { Head, router, useForm } from '@inertiajs/react';
+import { Head, router, useForm, usePage } from '@inertiajs/react';
+import EnvioProspecto from '@/components/whatsapp/envio-prospecto';
+import { abrirChat } from '@/lib/whatsapp';
 import {
     CalendarClock,
     Check,
@@ -411,6 +413,8 @@ function Fila({ p, estados, hoy, canales, onContactar, onFicha }: {
 }) {
     const seguimiento = p.proximo_seguimiento && !['ganado', 'descartado'].includes(p.estado) ? cuando(p.proximo_seguimiento, hoy) : null;
     const ultimo = p.contactos.find((c) => c.canal !== 'nota');
+    // Con WhatsApp conectado, el número abre el chat en una burbuja; si no, WhatsApp Web.
+    const conectado = !!usePage<{ whatsappConectado?: boolean }>().props.whatsappConectado;
 
     return (
         <li className={`grid gap-3 px-4 py-3 transition hover:bg-muted/30 md:grid-cols-[minmax(0,1fr)_auto_11rem_auto] md:items-center ${p.estado === 'descartado' ? 'opacity-60' : ''}`}>
@@ -441,7 +445,17 @@ function Fila({ p, estados, hoy, canales, onContactar, onFicha }: {
 
             {/* Cómo llegarle */}
             <div className="flex flex-wrap items-center gap-1.5">
-                {p.whatsapp && (
+                {p.whatsapp && conectado && (
+                    <button
+                        type="button"
+                        onClick={() => abrirChat({ prospectoId: p.id })}
+                        title="Abrir el chat de WhatsApp"
+                        className="inline-flex h-8 items-center gap-1.5 rounded-md bg-emerald-50 px-2.5 text-xs font-medium text-emerald-800 ring-1 ring-inset ring-emerald-200 hover:bg-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-500/30"
+                    >
+                        <MessageCircle className="h-3.5 w-3.5" /> <span className="tabular-nums">{verWhatsapp(p.whatsapp)}</span>
+                    </button>
+                )}
+                {p.whatsapp && !conectado && (
                     <a
                         href={`https://wa.me/${p.whatsapp}`}
                         target="_blank"
@@ -528,6 +542,10 @@ function Contactar({ p, plantillas, canales, onCerrar }: { p: Prospecto; plantil
     const [elegida, setElegida] = useState(0);
     const compartible = useMemo(() => puedeCompartirImagenes(), []);
     const imagenes = plantillas.find((x) => x.id === plantillaId)?.imagenes.map((i) => i.url) ?? [];
+    // Con la cuenta de WhatsApp conectada se envía desde el panel; si no, por WhatsApp Web.
+    const conectado = !!usePage<{ whatsappConectado?: boolean }>().props.whatsappConectado;
+    const [via, setVia] = useState<'api' | 'web'>(conectado ? 'api' : 'web');
+    const porApi = canal === 'whatsapp' && conectado && via === 'api';
 
     const elegir = (id: number | null) => {
         const t = plantillas.find((x) => x.id === id) ?? null;
@@ -558,6 +576,22 @@ function Contactar({ p, plantillas, canales, onCerrar }: { p: Prospecto; plantil
             `/prospectos/${p.id}/contactos`,
             { canal, sales_template_id: plantillaId, mensaje, seguimiento_en_dias: dias },
             { preserveScroll: true, preserveState: true, onSuccess: onCerrar, onFinish: () => setEnviando(false) },
+        );
+    };
+
+    /** Enviado por la API: se anota con lo que salió y queda abierto en una burbuja. */
+    const anotarEnvioApi = (texto: string, conversacionId: number) => {
+        router.post(
+            `/prospectos/${p.id}/contactos`,
+            { canal: 'whatsapp', sales_template_id: plantillaId, mensaje: texto, seguimiento_en_dias: dias },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                onSuccess: () => {
+                    onCerrar();
+                    abrirChat({ conversacionId });
+                },
+            },
         );
     };
 
@@ -687,6 +721,32 @@ function Contactar({ p, plantillas, canales, onCerrar }: { p: Prospecto; plantil
                         </div>
                     </div>
 
+                    {canal === 'whatsapp' && conectado && (
+                        <div className="space-y-2">
+                            <div className="flex items-center gap-2">
+                                <p className="text-sm font-medium">Enviar con</p>
+                                <div className="flex gap-1 rounded-lg bg-muted p-0.5">
+                                    {(
+                                        [
+                                            ['api', 'Tu número (desde aquí)'],
+                                            ['web', 'WhatsApp Web'],
+                                        ] as const
+                                    ).map(([k, v]) => (
+                                        <button
+                                            key={k}
+                                            type="button"
+                                            onClick={() => setVia(k)}
+                                            className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${via === k ? 'bg-background shadow-xs' : 'text-muted-foreground hover:text-foreground'}`}
+                                        >
+                                            {v}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                            {via === 'api' && <EnvioProspecto prospectoId={p.id} nombre={p.nombre} mensaje={mensaje} imagenes={imagenes} onEnviado={anotarEnvioApi} />}
+                        </div>
+                    )}
+
                     {pegar && (
                         <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
                             El texto ya está escrito en el chat y la imagen quedó copiada: presiona <b>Ctrl+V</b> en WhatsApp para adjuntarla y envía.
@@ -705,14 +765,16 @@ function Contactar({ p, plantillas, canales, onCerrar }: { p: Prospecto; plantil
                                     : imagenes.length > 1 ? `Copiar imagen ${Math.min(elegida, imagenes.length - 1) + 1}` : 'Copiar imagen'}
                             </Button>
                         )}
-                        {compartible && imagenes.length > 0 && canal === 'whatsapp' && (
+                        {compartible && imagenes.length > 0 && canal === 'whatsapp' && !porApi && (
                             <Button variant="outline" onClick={compartir} disabled={enviando || !mensaje}>
                                 <Share2 /> Compartir y registrar
                             </Button>
                         )}
-                        <Button onClick={registrar} disabled={enviando || (canal === 'whatsapp' && !mensaje)}>
-                            {canal === 'whatsapp' ? <MessageCircle /> : <Check />} {accion}
-                        </Button>
+                        {!porApi && (
+                            <Button onClick={registrar} disabled={enviando || (canal === 'whatsapp' && !mensaje)}>
+                                {canal === 'whatsapp' ? <MessageCircle /> : <Check />} {accion}
+                            </Button>
+                        )}
                     </div>
                 </div>
             </DialogContent>

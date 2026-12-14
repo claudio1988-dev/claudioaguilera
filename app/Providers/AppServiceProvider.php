@@ -19,6 +19,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        // Los accesos de WhatsApp cargados desde el panel (cifrados en la base).
+        app(\App\Services\Whatsapp\Conexion::class)->aplicar();
     }
 }

@@ -8,6 +8,7 @@ use App\Http\Controllers\SalesTemplateController;
 use App\Http\Controllers\ClienteController;
 use App\Http\Controllers\ProyectoController;
 use App\Http\Controllers\ProspectoController;
+use App\Http\Controllers\Whatsapp;
 
 Route::get('/', function () {
     return Inertia::render('HomePage');
@@ -43,6 +44,33 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('prospectos/{prospecto}', [ProspectoController::class, 'destroy'])->name('prospectos.destroy');
     Route::post('prospectos/{prospecto}/contactos', [ProspectoController::class, 'contactar'])->name('prospectos.contactar');
     Route::post('prospectos/{prospecto}/cliente', [ProspectoController::class, 'convertir'])->name('prospectos.convertir');
+
+    // WhatsApp (API de Meta): bandeja, burbujas, conexión y campañas.
+    Route::prefix('whatsapp')->name('whatsapp.')->group(function () {
+        Route::get('/', [Whatsapp\BandejaController::class, 'index'])->name('index');
+        Route::get('conversaciones', [Whatsapp\BandejaController::class, 'conversaciones'])->name('conversaciones');
+        Route::get('novedades', [Whatsapp\BandejaController::class, 'novedades'])->name('novedades');
+        Route::post('iniciar', [Whatsapp\BandejaController::class, 'iniciar'])->name('iniciar');
+        Route::get('prospecto/{prospecto}', [Whatsapp\BandejaController::class, 'paraProspecto'])->whereNumber('prospecto')->name('prospecto');
+        Route::get('conversaciones/{conversacion}', [Whatsapp\BandejaController::class, 'mostrar'])->whereNumber('conversacion')->name('mostrar');
+        Route::post('conversaciones/{conversacion}/enviar', [Whatsapp\BandejaController::class, 'enviar'])->whereNumber('conversacion')->name('enviar');
+        Route::post('conversaciones/{conversacion}/archivo', [Whatsapp\BandejaController::class, 'archivo'])->whereNumber('conversacion')->middleware('throttle:30,1')->name('archivo');
+        Route::post('conversaciones/{conversacion}/imagen', [Whatsapp\BandejaController::class, 'imagenPublica'])->whereNumber('conversacion')->name('imagen');
+        Route::post('conversaciones/{conversacion}/plantilla', [Whatsapp\BandejaController::class, 'plantilla'])->whereNumber('conversacion')->name('plantilla');
+        Route::get('media/{mensaje}', [Whatsapp\BandejaController::class, 'media'])->whereNumber('mensaje')->name('media');
+
+        Route::get('conexion', [Whatsapp\ConexionController::class, 'show'])->name('conexion');
+        Route::post('conexion', [Whatsapp\ConexionController::class, 'guardar'])->middleware('throttle:10,1')->name('conexion.guardar');
+        Route::delete('conexion', [Whatsapp\ConexionController::class, 'desconectar'])->name('conexion.desconectar');
+        Route::post('plantillas/sincronizar', [Whatsapp\ConexionController::class, 'sincronizar'])->middleware('throttle:10,1')->name('plantillas.sincronizar');
+
+        Route::get('campanas', [Whatsapp\CampanasController::class, 'index'])->name('campanas.index');
+        Route::post('campanas/previsualizar', [Whatsapp\CampanasController::class, 'previsualizar'])->name('campanas.previsualizar');
+        Route::post('campanas', [Whatsapp\CampanasController::class, 'store'])->name('campanas.store');
+        Route::get('campanas/{campana}', [Whatsapp\CampanasController::class, 'show'])->whereNumber('campana')->name('campanas.show');
+        Route::post('campanas/{campana}/aprobar', [Whatsapp\CampanasController::class, 'aprobar'])->whereNumber('campana')->name('campanas.aprobar');
+        Route::post('campanas/{campana}/estado', [Whatsapp\CampanasController::class, 'estado'])->whereNumber('campana')->name('campanas.estado');
+    });
 });
 
 require __DIR__.'/settings.php';

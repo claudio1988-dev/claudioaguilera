@@ -14,7 +14,7 @@ import { dashboard } from '@/routes';
 import { index as salesTemplates } from '@/routes/sales-templates';
 import { type NavItem } from '@/types';
 import { Link } from '@inertiajs/react';
-import { BookOpen, Crosshair, Folder, FolderKanban, LayoutGrid, MessageSquareText, Users } from 'lucide-react';
+import { BookOpen, Crosshair, Folder, FolderKanban, LayoutGrid, MessageCircle, MessageSquareText, Users } from 'lucide-react';
 import AppLogo from './app-logo';
 
 const mainNavItems: NavItem[] = [
@@ -37,6 +37,11 @@ const mainNavItems: NavItem[] = [
         title: 'Prospectos',
         href: '/prospectos',
         icon: Crosshair,
+    },
+    {
+        title: 'WhatsApp',
+        href: '/whatsapp',
+        icon: MessageCircle,
     },
     {
         title: 'Plantillas de Prospección',

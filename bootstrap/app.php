@@ -12,6 +12,8 @@ return Application::configure(basePath: dirname(__DIR__))
         web: __DIR__.'/../routes/web.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
+        // El webhook de WhatsApp va aparte, sin el grupo "web" (routes/whatsapp.php).
+        then: fn () => \Illuminate\Support\Facades\Route::group([], base_path('routes/whatsapp.php')),
     )
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
