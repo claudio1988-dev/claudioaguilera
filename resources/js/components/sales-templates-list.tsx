@@ -89,7 +89,17 @@ function ChannelIcon({ channel }: { channel: string }) {
  * Las imágenes de una plantilla: se agregan con el botón, arrastrándolas o
  * pegándolas (Ctrl+V) sobre la tarjeta.
  */
-function Imagenes({ template, max }: { template: SalesTemplate; max: number }) {
+function Imagenes({
+    template,
+    max,
+    elegida,
+    onElegir,
+}: {
+    template: SalesTemplate;
+    max: number;
+    elegida: number;
+    onElegir: (i: number) => void;
+}) {
     const [subiendo, setSubiendo] = useState(0);
     const [error, setError] = useState<string | null>(null);
     const [encima, setEncima] = useState(false);
@@ -163,19 +173,34 @@ function Imagenes({ template, max }: { template: SalesTemplate; max: number }) {
             )}
         >
             <div className="flex flex-wrap gap-2">
-                {template.imagenes.map((img) => (
+                {template.imagenes.map((img, i) => (
                     <div
                         key={img.id}
-                        className="group relative size-20 overflow-hidden rounded-md border bg-muted"
+                        className={cn(
+                            'group relative size-20 overflow-hidden rounded-md border bg-muted transition',
+                            i === elegida &&
+                                template.imagenes.length > 1 &&
+                                'ring-2 ring-primary ring-offset-2 ring-offset-card',
+                        )}
                     >
-                        <a href={img.url} target="_blank" rel="noreferrer">
+                        <button
+                            type="button"
+                            onClick={() => onElegir(i)}
+                            title="Elegir y copiar esta imagen"
+                            className="block size-full cursor-copy"
+                        >
                             <img
                                 src={img.url}
                                 alt=""
                                 className="size-full object-cover"
                                 loading="lazy"
                             />
-                        </a>
+                        </button>
+                        {i === elegida && template.imagenes.length > 1 && (
+                            <span className="pointer-events-none absolute bottom-1 left-1 grid size-5 place-items-center rounded-full bg-primary text-primary-foreground">
+                                <Check className="size-3" />
+                            </span>
+                        )}
                         <button
                             type="button"
                             onClick={() => borrar(img.id)}
@@ -246,7 +271,7 @@ export default function SalesTemplatesList({
     );
     const [compartiendo, setCompartiendo] = useState<number | null>(null);
     // La próxima imagen que copia el botón, cuando la plantilla tiene varias.
-    const [siguiente, setSiguiente] = useState<Record<number, number>>({});
+    const [elegida, setElegida] = useState<Record<number, number>>({});
     const compartible = useMemo(() => puedeCompartirImagenes(), []);
     const timeoutRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -293,9 +318,10 @@ export default function SalesTemplatesList({
     };
 
     /** WhatsApp Web no acepta texto e imagen en el mismo pegado: van por separado. */
-    const copiarLaImagen = async (template: SalesTemplate) => {
+    const copiarLaImagen = async (template: SalesTemplate, cual?: number) => {
         const total = template.imagenes.length;
-        const n = (siguiente[template.id] ?? 0) % total;
+        const n = Math.min(cual ?? elegida[template.id] ?? 0, total - 1);
+        setElegida((s) => ({ ...s, [template.id]: n }));
         try {
             await copiarImagen(template.imagenes[n].url);
         } catch {
@@ -306,7 +332,6 @@ export default function SalesTemplatesList({
 
             return;
         }
-        setSiguiente((s) => ({ ...s, [template.id]: n + 1 }));
         marcar(
             template.id,
             'imagen',
@@ -360,6 +385,16 @@ export default function SalesTemplatesList({
                                     <Imagenes
                                         template={template}
                                         max={maxImagenes}
+                                        elegida={Math.min(
+                                            elegida[template.id] ?? 0,
+                                            Math.max(
+                                                0,
+                                                template.imagenes.length - 1,
+                                            ),
+                                        )}
+                                        onElegir={(i) =>
+                                            copiarLaImagen(template, i)
+                                        }
                                     />
                                 </CardContent>
                                 <CardFooter className="flex-wrap items-center justify-end gap-2">
@@ -405,9 +440,10 @@ export default function SalesTemplatesList({
                                                 copiado.que === 'imagen';
                                             const total =
                                                 template.imagenes.length;
-                                            const n =
-                                                (siguiente[template.id] ?? 0) %
-                                                total;
+                                            const n = Math.min(
+                                                elegida[template.id] ?? 0,
+                                                total - 1,
+                                            );
 
                                             return (
                                                 <Button
@@ -428,7 +464,7 @@ export default function SalesTemplatesList({
                                                     {hecho
                                                         ? '¡Copiada!'
                                                         : total > 1
-                                                          ? `Copiar imagen ${n + 1} de ${total}`
+                                                          ? `Copiar imagen ${n + 1}`
                                                           : 'Copiar imagen'}
                                                 </Button>
                                             );

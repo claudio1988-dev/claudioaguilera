@@ -525,7 +525,7 @@ function Contactar({ p, plantillas, canales, onCerrar }: { p: Prospecto; plantil
     const [enviando, setEnviando] = useState(false);
     const [pegar, setPegar] = useState(false);
     const [imagenCopiada, setImagenCopiada] = useState<number | null>(null);
-    const [siguienteImagen, setSiguienteImagen] = useState(0);
+    const [elegida, setElegida] = useState(0);
     const compartible = useMemo(() => puedeCompartirImagenes(), []);
     const imagenes = plantillas.find((x) => x.id === plantillaId)?.imagenes.map((i) => i.url) ?? [];
 
@@ -544,11 +544,11 @@ function Contactar({ p, plantillas, canales, onCerrar }: { p: Prospecto; plantil
     };
 
     /** Texto e imagen van en botones separados: WhatsApp Web no acepta los dos en un mismo pegado. */
-    const copiarLaImagen = async () => {
-        const n = siguienteImagen % imagenes.length;
+    const copiarLaImagen = async (cual = elegida) => {
+        const n = Math.min(cual, imagenes.length - 1);
+        setElegida(n);
         await copiarImagen(imagenes[n]);
         setImagenCopiada(n + 1);
-        setSiguienteImagen(n + 1);
         setTimeout(() => setImagenCopiada(null), 2000);
     };
 
@@ -645,12 +645,22 @@ function Contactar({ p, plantillas, canales, onCerrar }: { p: Prospecto; plantil
                         {imagenes.length > 0 && (
                             <div className="mt-2">
                                 <div className="flex flex-wrap gap-1.5">
-                                    {imagenes.map((u) => (
-                                        <img key={u} src={u} alt="" className="size-14 rounded-md border object-cover" />
+                                    {imagenes.map((u, i) => (
+                                        <button
+                                            key={u}
+                                            type="button"
+                                            onClick={() => copiarLaImagen(i)}
+                                            title="Elegir y copiar esta imagen"
+                                            className={`relative size-14 cursor-copy overflow-hidden rounded-md border transition ${
+                                                i === Math.min(elegida, imagenes.length - 1) && imagenes.length > 1 ? 'ring-2 ring-foreground ring-offset-2 ring-offset-background' : ''
+                                            }`}
+                                        >
+                                            <img src={u} alt="" className="size-full object-cover" />
+                                        </button>
                                     ))}
                                 </div>
                                 <p className="mt-1 text-xs text-muted-foreground">
-                                    {imagenes.length === 1 ? 'Va con 1 imagen' : `Va con ${imagenes.length} imágenes`}.{' '}
+                                    {imagenes.length === 1 ? 'Va con 1 imagen' : `Va con ${imagenes.length} imágenes: haz clic en la que quieras copiar`}.{' '}
                                     {compartible
                                         ? '"Compartir" manda el texto y todas las imágenes juntos: elige WhatsApp y el chat.'
                                         : 'Al abrir WhatsApp el texto queda escrito y la imagen copiada: pégala en el chat con Ctrl+V.'}
@@ -688,11 +698,11 @@ function Contactar({ p, plantillas, canales, onCerrar }: { p: Prospecto; plantil
                             {copiado ? <Check /> : <Copy />} {copiado ? 'Copiado' : 'Copiar texto'}
                         </Button>
                         {imagenes.length > 0 && (
-                            <Button variant="outline" onClick={copiarLaImagen}>
+                            <Button variant="outline" onClick={() => copiarLaImagen()}>
                                 {imagenCopiada ? <Check /> : <ImageIcon />}
                                 {imagenCopiada
                                     ? imagenes.length > 1 ? `Imagen ${imagenCopiada} copiada` : 'Imagen copiada'
-                                    : imagenes.length > 1 ? `Copiar imagen ${(siguienteImagen % imagenes.length) + 1} de ${imagenes.length}` : 'Copiar imagen'}
+                                    : imagenes.length > 1 ? `Copiar imagen ${Math.min(elegida, imagenes.length - 1) + 1}` : 'Copiar imagen'}
                             </Button>
                         )}
                         {compartible && imagenes.length > 0 && canal === 'whatsapp' && (
