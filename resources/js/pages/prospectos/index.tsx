@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import AppLayout from '@/layouts/app-layout';
+import { compartirTodo, copiarTodo, puedeCompartirImagenes } from '@/lib/envio-con-imagenes';
 import { Head, router, useForm } from '@inertiajs/react';
 import {
     CalendarClock,
@@ -19,6 +20,7 @@ import {
     Plus,
     Search,
     Send,
+    Share2,
     Star,
     X,
 } from 'lucide-react';
@@ -52,7 +54,7 @@ type Prospecto = {
     contactos: Contacto[];
 };
 
-type Plantilla = { id: number; industry: string; channel: string; content: string };
+type Plantilla = { id: number; industry: string; channel: string; content: string; imagenes: { id: number; url: string }[] };
 
 type Props = {
     prospectos: Prospecto[];
@@ -520,6 +522,9 @@ function Contactar({ p, plantillas, canales, onCerrar }: { p: Prospecto; plantil
     const [dias, setDias] = useState(3);
     const [copiado, setCopiado] = useState(false);
     const [enviando, setEnviando] = useState(false);
+    const [pegar, setPegar] = useState(false);
+    const compartible = useMemo(() => puedeCompartirImagenes(), []);
+    const imagenes = plantillas.find((x) => x.id === plantillaId)?.imagenes.map((i) => i.url) ?? [];
 
     const elegir = (id: number | null) => {
         const t = plantillas.find((x) => x.id === id) ?? null;
@@ -530,22 +535,39 @@ function Contactar({ p, plantillas, canales, onCerrar }: { p: Prospecto; plantil
     };
 
     const copiar = async () => {
-        await navigator.clipboard.writeText(mensaje);
+        await copiarTodo(mensaje, imagenes);
         setCopiado(true);
         setTimeout(() => setCopiado(false), 2000);
     };
 
-    const registrar = () => {
-        // WhatsApp se abre antes del envío: si no, el navegador lo bloquea como ventana emergente.
-        if (canal === 'whatsapp' && p.whatsapp) {
-            window.open(`https://wa.me/${p.whatsapp}?text=${encodeURIComponent(mensaje)}`, '_blank', 'noopener');
-        }
+    const anotar = () => {
         setEnviando(true);
         router.post(
             `/prospectos/${p.id}/contactos`,
             { canal, sales_template_id: plantillaId, mensaje, seguimiento_en_dias: dias },
             { preserveScroll: true, preserveState: true, onSuccess: onCerrar, onFinish: () => setEnviando(false) },
         );
+    };
+
+    const registrar = async () => {
+        // WhatsApp se abre antes del envío: si no, el navegador lo bloquea como ventana emergente.
+        if (canal === 'whatsapp' && p.whatsapp) {
+            if (imagenes.length > 0) {
+                // El chat se abre con el texto; la imagen queda copiada para pegarla con Ctrl+V.
+                await copiarTodo(mensaje, imagenes).catch(() => false);
+                setPegar(true);
+            }
+            window.open(`https://wa.me/${p.whatsapp}?text=${encodeURIComponent(mensaje)}`, '_blank', 'noopener');
+        }
+        anotar();
+    };
+
+    /** Texto e imágenes juntos por el menú Compartir del teléfono o de Windows. */
+    const compartir = async () => {
+        setEnviando(true);
+        const ok = await compartirTodo(mensaje, imagenes).catch(() => false);
+        setEnviando(false);
+        if (ok) anotar();
     };
 
     const canalesDisponibles = Object.entries(canales).filter(([k]) => k !== 'nota' && (k !== 'whatsapp' || p.whatsapp));
@@ -608,6 +630,21 @@ function Contactar({ p, plantillas, canales, onCerrar }: { p: Prospecto; plantil
                             className="mt-2 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm leading-relaxed shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:bg-input/30"
                         />
                         <p className="mt-1 text-xs text-muted-foreground">Puedes ajustar el texto antes de mandarlo. {mensaje.length} caracteres.</p>
+                        {imagenes.length > 0 && (
+                            <div className="mt-2">
+                                <div className="flex flex-wrap gap-1.5">
+                                    {imagenes.map((u) => (
+                                        <img key={u} src={u} alt="" className="size-14 rounded-md border object-cover" />
+                                    ))}
+                                </div>
+                                <p className="mt-1 text-xs text-muted-foreground">
+                                    {imagenes.length === 1 ? 'Va con 1 imagen' : `Va con ${imagenes.length} imágenes`}.{' '}
+                                    {compartible
+                                        ? '"Compartir" manda el texto y todas las imágenes juntos: elige WhatsApp y el chat.'
+                                        : 'Al abrir WhatsApp la imagen queda copiada: pégala en el chat con Ctrl+V.'}
+                                </p>
+                            </div>
+                        )}
                     </div>
 
                     <div>
@@ -628,10 +665,21 @@ function Contactar({ p, plantillas, canales, onCerrar }: { p: Prospecto; plantil
                         </div>
                     </div>
 
+                    {pegar && (
+                        <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+                            La imagen está copiada: en el chat de WhatsApp presiona <b>Ctrl+V</b> y el texto queda como su descripción.
+                        </p>
+                    )}
+
                     <div className="flex flex-wrap justify-end gap-2 border-t border-sidebar-border/60 pt-4">
                         <Button variant="outline" onClick={copiar} disabled={!mensaje}>
-                            {copiado ? <Check /> : <Copy />} {copiado ? 'Copiado' : 'Copiar mensaje'}
+                            {copiado ? <Check /> : <Copy />} {copiado ? 'Copiado' : imagenes.length > 0 ? 'Copiar todo' : 'Copiar mensaje'}
                         </Button>
+                        {compartible && imagenes.length > 0 && canal === 'whatsapp' && (
+                            <Button variant="outline" onClick={compartir} disabled={enviando || !mensaje}>
+                                <Share2 /> Compartir y registrar
+                            </Button>
+                        )}
                         <Button onClick={registrar} disabled={enviando || (canal === 'whatsapp' && !mensaje)}>
                             {canal === 'whatsapp' ? <MessageCircle /> : <Check />} {accion}
                         </Button>

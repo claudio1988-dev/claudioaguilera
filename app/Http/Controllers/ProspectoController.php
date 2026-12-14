@@ -34,7 +34,7 @@ class ProspectoController extends Controller
             'estados' => Prospecto::ESTADOS,
             'enConversacion' => Prospecto::EN_CONVERSACION,
             'canales' => Prospecto::CANALES,
-            'plantillas' => SalesTemplate::orderBy('industry')->orderBy('channel')->get(['id', 'industry', 'channel', 'content']),
+            'plantillas' => SalesTemplate::with('imagenes')->orderBy('industry')->orderBy('channel')->get(['id', 'industry', 'channel', 'content']),
             'rubros' => Prospecto::distinct()->orderBy('rubro')->pluck('rubro'),
             'hoy' => now()->toDateString(),
         ]);

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class SalesTemplate extends Model
 {
@@ -16,4 +17,9 @@ class SalesTemplate extends Model
         'channel',
         'content',
     ];
+
+    public function imagenes(): HasMany
+    {
+        return $this->hasMany(SalesTemplateImagen::class)->orderBy('orden')->orderBy('id');
+    }
 }

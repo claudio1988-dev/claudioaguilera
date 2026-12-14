@@ -16,8 +16,10 @@ const breadcrumbs: BreadcrumbItem[] = [
 
 export default function SalesTemplatesIndex({
     templates,
+    maxImagenes,
 }: {
     templates: SalesTemplate[];
+    maxImagenes: number;
 }) {
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -25,9 +27,9 @@ export default function SalesTemplatesIndex({
             <div className="flex h-full flex-1 flex-col gap-4 p-4">
                 <Heading
                     title="Plantillas de Prospección"
-                    description="Mensajes de venta listos para copiar y enviar por WhatsApp o correo."
+                    description="Mensajes de venta listos para copiar y enviar por WhatsApp o correo, con sus imágenes."
                 />
-                <SalesTemplatesList templates={templates} />
+                <SalesTemplatesList templates={templates} maxImagenes={maxImagenes} />
             </div>
         </AppLayout>
     );
