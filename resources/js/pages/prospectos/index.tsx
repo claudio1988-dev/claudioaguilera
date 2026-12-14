@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import AppLayout from '@/layouts/app-layout';
-import { compartirTodo, copiarImagen, copiarTodo, puedeCompartirImagenes } from '@/lib/envio-con-imagenes';
+import { compartirTodo, copiarImagen, puedeCompartirImagenes } from '@/lib/envio-con-imagenes';
 import { Head, router, useForm } from '@inertiajs/react';
 import {
     CalendarClock,
@@ -13,6 +13,7 @@ import {
     Copy,
     ExternalLink,
     FileUp,
+    Image as ImageIcon,
     Globe,
     MapPin,
     MessageCircle,
@@ -523,6 +524,8 @@ function Contactar({ p, plantillas, canales, onCerrar }: { p: Prospecto; plantil
     const [copiado, setCopiado] = useState(false);
     const [enviando, setEnviando] = useState(false);
     const [pegar, setPegar] = useState(false);
+    const [imagenCopiada, setImagenCopiada] = useState<number | null>(null);
+    const [siguienteImagen, setSiguienteImagen] = useState(0);
     const compartible = useMemo(() => puedeCompartirImagenes(), []);
     const imagenes = plantillas.find((x) => x.id === plantillaId)?.imagenes.map((i) => i.url) ?? [];
 
@@ -535,11 +538,18 @@ function Contactar({ p, plantillas, canales, onCerrar }: { p: Prospecto; plantil
     };
 
     const copiar = async () => {
-        // WhatsApp Web descarta el texto si viene con una imagen: ahí se copia sólo el texto.
-        if (canal === 'whatsapp') await navigator.clipboard.writeText(mensaje);
-        else await copiarTodo(mensaje, imagenes);
+        await navigator.clipboard.writeText(mensaje);
         setCopiado(true);
         setTimeout(() => setCopiado(false), 2000);
+    };
+
+    /** Texto e imagen van en botones separados: WhatsApp Web no acepta los dos en un mismo pegado. */
+    const copiarLaImagen = async () => {
+        const n = siguienteImagen % imagenes.length;
+        await copiarImagen(imagenes[n]);
+        setImagenCopiada(n + 1);
+        setSiguienteImagen(n + 1);
+        setTimeout(() => setImagenCopiada(null), 2000);
     };
 
     const anotar = () => {
@@ -675,8 +685,16 @@ function Contactar({ p, plantillas, canales, onCerrar }: { p: Prospecto; plantil
 
                     <div className="flex flex-wrap justify-end gap-2 border-t border-sidebar-border/60 pt-4">
                         <Button variant="outline" onClick={copiar} disabled={!mensaje}>
-                            {copiado ? <Check /> : <Copy />} {copiado ? 'Copiado' : imagenes.length > 0 && canal !== 'whatsapp' ? 'Copiar todo' : 'Copiar mensaje'}
+                            {copiado ? <Check /> : <Copy />} {copiado ? 'Copiado' : 'Copiar texto'}
                         </Button>
+                        {imagenes.length > 0 && (
+                            <Button variant="outline" onClick={copiarLaImagen}>
+                                {imagenCopiada ? <Check /> : <ImageIcon />}
+                                {imagenCopiada
+                                    ? imagenes.length > 1 ? `Imagen ${imagenCopiada} copiada` : 'Imagen copiada'
+                                    : imagenes.length > 1 ? `Copiar imagen ${(siguienteImagen % imagenes.length) + 1} de ${imagenes.length}` : 'Copiar imagen'}
+                            </Button>
+                        )}
                         {compartible && imagenes.length > 0 && canal === 'whatsapp' && (
                             <Button variant="outline" onClick={compartir} disabled={enviando || !mensaje}>
                                 <Share2 /> Compartir y registrar

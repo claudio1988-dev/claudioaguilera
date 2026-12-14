@@ -71,7 +71,7 @@ class SalesTemplateSeeder extends Seeder
             [
                 'industry' => 'Ópticas',
                 'channel' => 'WhatsApp',
-                'content' => 'Hola, soy Claudio Aguilera. Les escribo porque trabajo con ópticas que manejan la agenda, las recetas, las ventas de mesón y la tienda online en sistemas separados, o derechamente en papel. Hace poco renové por completo el sistema de Ópticas Sabayaty: reserva de horas en línea, ficha con la receta del tecnólogo que pasa directo a la nota de venta, precio de los cristales según la graduación, stock por sucursal, facturación electrónica con el SII y tienda online con probador virtual por cámara. Todo sin detener la atención ni un día. Pueden verlo en www.opticasabayaty.cl. ¿Cómo están manejando hoy las recetas y la venta de cristales?',
+                'content' => "¿Cómo estás? Soy Claudio Aguilera.\n\nDesarrollo plataformas a la medida para empresas: sitio web, reservas o ventas en línea, inventario, facturación electrónica con el SII, pagos con Webpay y avisos por WhatsApp, todo conectado en un solo sistema.\n\nHoy tengo sistemas funcionando en cabañas, ópticas, distribuidoras y comercio. Si en tu empresa algo se lleva en planillas o en varios programas sueltos, me gustaría mostrarte cómo podría quedar en un solo lugar.\n\nClaudio Aguilera\nwww.claudioaguilera.cl",
             ],
             [
                 'industry' => 'Ópticas',

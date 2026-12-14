@@ -9,7 +9,6 @@ import {
 import {
     compartirTodo,
     copiarImagen,
-    copiarTodo,
     puedeCompartirImagenes,
     reducirImagen,
 } from '@/lib/envio-con-imagenes';
@@ -18,6 +17,7 @@ import { router } from '@inertiajs/react';
 import {
     Check,
     Copy,
+    Image as ImageIcon,
     ImagePlus,
     LoaderCircle,
     Mail,
@@ -236,13 +236,17 @@ export default function SalesTemplatesList({
 }) {
     const [industry, setIndustry] = useState(ALL);
     const [channel, setChannel] = useState(ALL);
-    const [copiedId, setCopiedId] = useState<number | null>(null);
+    // Qué se acaba de copiar, para marcar ese botón con el check.
+    const [copiado, setCopiado] = useState<{
+        id: number;
+        que: 'texto' | 'imagen';
+    } | null>(null);
     const [aviso, setAviso] = useState<{ id: number; texto: string } | null>(
         null,
     );
     const [compartiendo, setCompartiendo] = useState<number | null>(null);
-    // Copiado por pasos para WhatsApp Web: cada imagen y al final el texto.
-    const [paso, setPaso] = useState<{ id: number; n: number } | null>(null);
+    // La próxima imagen que copia el botón, cuando la plantilla tiene varias.
+    const [siguiente, setSiguiente] = useState<Record<number, number>>({});
     const compartible = useMemo(() => puedeCompartirImagenes(), []);
     const timeoutRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -263,24 +267,19 @@ export default function SalesTemplatesList({
             (channel === ALL || t.channel === channel),
     );
 
-    /** En WhatsApp va por pasos; en un correo se pega todo junto. */
-    const porPasos = (t: SalesTemplate) =>
-        t.imagenes.length > 0 && t.channel.toLowerCase() !== 'email';
+    const marcar = (
+        id: number,
+        que: 'texto' | 'imagen',
+        texto: string | null,
+    ) => {
+        setCopiado({ id, que });
+        setAviso(texto ? { id, texto } : null);
+        clearTimeout(timeoutRef.current);
+        timeoutRef.current = setTimeout(() => setCopiado(null), 2000);
+    };
 
-    const copiarPorPasos = async (template: SalesTemplate) => {
-        const n = paso?.id === template.id ? paso.n : 0;
-        const total = template.imagenes.length;
+    const copiarTexto = async (template: SalesTemplate) => {
         try {
-            if (n < total) {
-                await copiarImagen(template.imagenes[n].url);
-                setPaso({ id: template.id, n: n + 1 });
-                setAviso({
-                    id: template.id,
-                    texto: `Imagen ${n + 1} copiada: pégala en el chat con Ctrl+V${n + 1 < total ? '. Luego copia la siguiente.' : ' y después copia el texto.'}`,
-                });
-
-                return;
-            }
             await navigator.clipboard.writeText(template.content);
         } catch {
             setAviso({
@@ -290,38 +289,31 @@ export default function SalesTemplatesList({
 
             return;
         }
-        setPaso(null);
-        setAviso({
-            id: template.id,
-            texto: 'Texto copiado: pégalo en la descripción de la imagen o como mensaje.',
-        });
-        setCopiedId(template.id);
-        clearTimeout(timeoutRef.current);
-        timeoutRef.current = setTimeout(() => setCopiedId(null), 2000);
+        marcar(template.id, 'texto', null);
     };
 
-    const copy = async (template: SalesTemplate) => {
-        let completo = true;
+    /** WhatsApp Web no acepta texto e imagen en el mismo pegado: van por separado. */
+    const copiarLaImagen = async (template: SalesTemplate) => {
+        const total = template.imagenes.length;
+        const n = (siguiente[template.id] ?? 0) % total;
         try {
-            completo = await copiarTodo(
-                template.content,
-                template.imagenes.map((i) => i.url),
-            );
+            await copiarImagen(template.imagenes[n].url);
         } catch {
+            setAviso({
+                id: template.id,
+                texto: 'El navegador no dejó copiar la imagen. Prueba de nuevo.',
+            });
+
             return;
         }
-
-        setAviso(
-            completo
-                ? null
-                : {
-                      id: template.id,
-                      texto: 'Este navegador sólo dejó copiar el texto.',
-                  },
+        setSiguiente((s) => ({ ...s, [template.id]: n + 1 }));
+        marcar(
+            template.id,
+            'imagen',
+            total > 1
+                ? `Imagen ${n + 1} de ${total} copiada: pégala con Ctrl+V.`
+                : 'Imagen copiada: pégala con Ctrl+V.',
         );
-        setCopiedId(template.id);
-        clearTimeout(timeoutRef.current);
-        timeoutRef.current = setTimeout(() => setCopiedId(null), 2000);
     };
 
     return (
@@ -348,8 +340,6 @@ export default function SalesTemplatesList({
             ) : (
                 <div className="grid gap-4 md:grid-cols-2">
                     {filtered.map((template) => {
-                        const copied = copiedId === template.id;
-
                         return (
                             <Card key={template.id} className="gap-4">
                                 <CardHeader className="flex flex-row flex-wrap items-center gap-2">
@@ -408,43 +398,68 @@ export default function SalesTemplatesList({
                                                 Compartir
                                             </Button>
                                         )}
-                                    <Button
-                                        onClick={() =>
-                                            porPasos(template)
-                                                ? copiarPorPasos(template)
-                                                : copy(template)
-                                        }
-                                        variant={
-                                            copied ? 'secondary' : 'default'
-                                        }
-                                        className={cn(
-                                            copied &&
-                                                'text-green-600 dark:text-green-400',
-                                        )}
-                                    >
-                                        {copied ? <Check /> : <Copy />}
-                                        {copied
-                                            ? '¡Copiado!'
-                                            : !porPasos(template)
-                                              ? template.imagenes.length > 0
-                                                  ? 'Copiar todo'
-                                                  : 'Copiar'
-                                              : (() => {
-                                                    const n =
-                                                        paso?.id === template.id
-                                                            ? paso.n
-                                                            : 0;
-                                                    const total =
-                                                        template.imagenes
-                                                            .length;
-                                                    if (n >= total)
-                                                        return 'Copiar texto';
+                                    {template.imagenes.length > 0 &&
+                                        (() => {
+                                            const hecho =
+                                                copiado?.id === template.id &&
+                                                copiado.que === 'imagen';
+                                            const total =
+                                                template.imagenes.length;
+                                            const n =
+                                                (siguiente[template.id] ?? 0) %
+                                                total;
 
-                                                    return total === 1
-                                                        ? 'Copiar imagen'
-                                                        : `Copiar imagen ${n + 1} de ${total}`;
-                                                })()}
-                                    </Button>
+                                            return (
+                                                <Button
+                                                    variant="outline"
+                                                    onClick={() =>
+                                                        copiarLaImagen(template)
+                                                    }
+                                                    className={cn(
+                                                        hecho &&
+                                                            'text-green-600 dark:text-green-400',
+                                                    )}
+                                                >
+                                                    {hecho ? (
+                                                        <Check />
+                                                    ) : (
+                                                        <ImageIcon />
+                                                    )}
+                                                    {hecho
+                                                        ? '¡Copiada!'
+                                                        : total > 1
+                                                          ? `Copiar imagen ${n + 1} de ${total}`
+                                                          : 'Copiar imagen'}
+                                                </Button>
+                                            );
+                                        })()}
+                                    {(() => {
+                                        const hecho =
+                                            copiado?.id === template.id &&
+                                            copiado.que === 'texto';
+
+                                        return (
+                                            <Button
+                                                onClick={() =>
+                                                    copiarTexto(template)
+                                                }
+                                                variant={
+                                                    hecho
+                                                        ? 'secondary'
+                                                        : 'default'
+                                                }
+                                                className={cn(
+                                                    hecho &&
+                                                        'text-green-600 dark:text-green-400',
+                                                )}
+                                            >
+                                                {hecho ? <Check /> : <Copy />}
+                                                {hecho
+                                                    ? '¡Copiado!'
+                                                    : 'Copiar texto'}
+                                            </Button>
+                                        );
+                                    })()}
                                 </CardFooter>
                             </Card>
                         );
