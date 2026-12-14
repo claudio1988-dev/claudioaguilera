@@ -6,10 +6,25 @@ import {
     CardFooter,
     CardHeader,
 } from '@/components/ui/card';
-import { compartirTodo, copiarTodo, puedeCompartirImagenes, reducirImagen } from '@/lib/envio-con-imagenes';
+import {
+    compartirTodo,
+    copiarImagen,
+    copiarTodo,
+    puedeCompartirImagenes,
+    reducirImagen,
+} from '@/lib/envio-con-imagenes';
 import { cn } from '@/lib/utils';
 import { router } from '@inertiajs/react';
-import { Check, Copy, ImagePlus, LoaderCircle, Mail, MessageCircle, Share2, X } from 'lucide-react';
+import {
+    Check,
+    Copy,
+    ImagePlus,
+    LoaderCircle,
+    Mail,
+    MessageCircle,
+    Share2,
+    X,
+} from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 export interface ImagenPlantilla {
@@ -82,28 +97,45 @@ function Imagenes({ template, max }: { template: SalesTemplate; max: number }) {
     const quedan = max - template.imagenes.length;
 
     const subir = async (archivos: File[]) => {
-        const imagenes = archivos.filter((a) => a.type.startsWith('image/')).slice(0, Math.max(0, quedan));
-        setError(archivos.length > 0 && imagenes.length === 0 ? (quedan <= 0 ? `Máximo ${max} imágenes por plantilla.` : 'Eso no es una imagen.') : null);
+        const imagenes = archivos
+            .filter((a) => a.type.startsWith('image/'))
+            .slice(0, Math.max(0, quedan));
+        setError(
+            archivos.length > 0 && imagenes.length === 0
+                ? quedan <= 0
+                    ? `Máximo ${max} imágenes por plantilla.`
+                    : 'Eso no es una imagen.'
+                : null,
+        );
 
         for (const archivo of imagenes) {
             setSubiendo((n) => n + 1);
             const reducida = await reducirImagen(archivo).catch(() => archivo);
             await new Promise<void>((listo) =>
-                router.post(`/sales-templates/${template.id}/imagenes`, { imagen: reducida }, {
-                    forceFormData: true,
-                    preserveScroll: true,
-                    preserveState: true,
-                    onError: (e) => setError(e.imagen ?? 'No se pudo subir la imagen.'),
-                    onFinish: () => {
-                        setSubiendo((n) => n - 1);
-                        listo();
+                router.post(
+                    `/sales-templates/${template.id}/imagenes`,
+                    { imagen: reducida },
+                    {
+                        forceFormData: true,
+                        preserveScroll: true,
+                        preserveState: true,
+                        onError: (e) =>
+                            setError(e.imagen ?? 'No se pudo subir la imagen.'),
+                        onFinish: () => {
+                            setSubiendo((n) => n - 1);
+                            listo();
+                        },
                     },
-                }),
+                ),
             );
         }
     };
 
-    const borrar = (id: number) => router.delete(`/sales-templates/imagenes/${id}`, { preserveScroll: true, preserveState: true });
+    const borrar = (id: number) =>
+        router.delete(`/sales-templates/imagenes/${id}`, {
+            preserveScroll: true,
+            preserveState: true,
+        });
 
     return (
         <div
@@ -125,13 +157,24 @@ function Imagenes({ template, max }: { template: SalesTemplate; max: number }) {
                 setEncima(false);
                 subir(Array.from(e.dataTransfer.files));
             }}
-            className={cn('rounded-lg outline-none transition', encima && 'bg-primary/5 ring-2 ring-primary/40 ring-dashed')}
+            className={cn(
+                'rounded-lg transition outline-none',
+                encima && 'ring-dashed bg-primary/5 ring-2 ring-primary/40',
+            )}
         >
             <div className="flex flex-wrap gap-2">
                 {template.imagenes.map((img) => (
-                    <div key={img.id} className="group relative size-20 overflow-hidden rounded-md border bg-muted">
+                    <div
+                        key={img.id}
+                        className="group relative size-20 overflow-hidden rounded-md border bg-muted"
+                    >
                         <a href={img.url} target="_blank" rel="noreferrer">
-                            <img src={img.url} alt="" className="size-full object-cover" loading="lazy" />
+                            <img
+                                src={img.url}
+                                alt=""
+                                className="size-full object-cover"
+                                loading="lazy"
+                            />
                         </a>
                         <button
                             type="button"
@@ -144,7 +187,10 @@ function Imagenes({ template, max }: { template: SalesTemplate; max: number }) {
                     </div>
                 ))}
                 {Array.from({ length: subiendo }).map((_, i) => (
-                    <div key={`s${i}`} className="grid size-20 place-items-center rounded-md border bg-muted">
+                    <div
+                        key={`s${i}`}
+                        className="grid size-20 place-items-center rounded-md border bg-muted"
+                    >
                         <LoaderCircle className="size-5 animate-spin text-muted-foreground" />
                     </div>
                 ))}
@@ -173,7 +219,9 @@ function Imagenes({ template, max }: { template: SalesTemplate; max: number }) {
             {error ? (
                 <p className="mt-1.5 text-xs text-destructive">{error}</p>
             ) : template.imagenes.length === 0 && subiendo === 0 ? (
-                <p className="mt-1.5 text-xs text-muted-foreground">Agrega imágenes, arrástralas aquí o pégalas con Ctrl+V.</p>
+                <p className="mt-1.5 text-xs text-muted-foreground">
+                    Agrega imágenes, arrástralas aquí o pégalas con Ctrl+V.
+                </p>
             ) : null}
         </div>
     );
@@ -189,8 +237,12 @@ export default function SalesTemplatesList({
     const [industry, setIndustry] = useState(ALL);
     const [channel, setChannel] = useState(ALL);
     const [copiedId, setCopiedId] = useState<number | null>(null);
-    const [aviso, setAviso] = useState<{ id: number; texto: string } | null>(null);
+    const [aviso, setAviso] = useState<{ id: number; texto: string } | null>(
+        null,
+    );
     const [compartiendo, setCompartiendo] = useState<number | null>(null);
+    // Copiado por pasos para WhatsApp Web: cada imagen y al final el texto.
+    const [paso, setPaso] = useState<{ id: number; n: number } | null>(null);
     const compartible = useMemo(() => puedeCompartirImagenes(), []);
     const timeoutRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -211,15 +263,62 @@ export default function SalesTemplatesList({
             (channel === ALL || t.channel === channel),
     );
 
+    /** En WhatsApp va por pasos; en un correo se pega todo junto. */
+    const porPasos = (t: SalesTemplate) =>
+        t.imagenes.length > 0 && t.channel.toLowerCase() !== 'email';
+
+    const copiarPorPasos = async (template: SalesTemplate) => {
+        const n = paso?.id === template.id ? paso.n : 0;
+        const total = template.imagenes.length;
+        try {
+            if (n < total) {
+                await copiarImagen(template.imagenes[n].url);
+                setPaso({ id: template.id, n: n + 1 });
+                setAviso({
+                    id: template.id,
+                    texto: `Imagen ${n + 1} copiada: pégala en el chat con Ctrl+V${n + 1 < total ? '. Luego copia la siguiente.' : ' y después copia el texto.'}`,
+                });
+
+                return;
+            }
+            await navigator.clipboard.writeText(template.content);
+        } catch {
+            setAviso({
+                id: template.id,
+                texto: 'El navegador no dejó copiar. Prueba de nuevo.',
+            });
+
+            return;
+        }
+        setPaso(null);
+        setAviso({
+            id: template.id,
+            texto: 'Texto copiado: pégalo en la descripción de la imagen o como mensaje.',
+        });
+        setCopiedId(template.id);
+        clearTimeout(timeoutRef.current);
+        timeoutRef.current = setTimeout(() => setCopiedId(null), 2000);
+    };
+
     const copy = async (template: SalesTemplate) => {
         let completo = true;
         try {
-            completo = await copiarTodo(template.content, template.imagenes.map((i) => i.url));
+            completo = await copiarTodo(
+                template.content,
+                template.imagenes.map((i) => i.url),
+            );
         } catch {
             return;
         }
 
-        setAviso(completo ? null : { id: template.id, texto: 'Este navegador sólo dejó copiar el texto.' });
+        setAviso(
+            completo
+                ? null
+                : {
+                      id: template.id,
+                      texto: 'Este navegador sólo dejó copiar el texto.',
+                  },
+        );
         setCopiedId(template.id);
         clearTimeout(timeoutRef.current);
         timeoutRef.current = setTimeout(() => setCopiedId(null), 2000);
@@ -268,29 +367,53 @@ export default function SalesTemplatesList({
                                     <p className="text-sm leading-relaxed whitespace-pre-line text-foreground/90">
                                         {template.content}
                                     </p>
-                                    <Imagenes template={template} max={maxImagenes} />
+                                    <Imagenes
+                                        template={template}
+                                        max={maxImagenes}
+                                    />
                                 </CardContent>
                                 <CardFooter className="flex-wrap items-center justify-end gap-2">
                                     {aviso?.id === template.id && (
-                                        <span className="mr-auto text-xs text-muted-foreground">{aviso.texto}</span>
+                                        <span className="mr-auto text-xs text-muted-foreground">
+                                            {aviso.texto}
+                                        </span>
                                     )}
-                                    {compartible && template.imagenes.length > 0 && (
-                                        <Button
-                                            variant="outline"
-                                            disabled={compartiendo === template.id}
-                                            onClick={async () => {
-                                                setCompartiendo(template.id);
-                                                await compartirTodo(template.content, template.imagenes.map((i) => i.url)).catch(() => false);
-                                                setCompartiendo(null);
-                                            }}
-                                            title="Abre el menú Compartir con el texto y todas las imágenes: elige WhatsApp y el chat"
-                                        >
-                                            {compartiendo === template.id ? <LoaderCircle className="animate-spin" /> : <Share2 />}
-                                            Compartir
-                                        </Button>
-                                    )}
+                                    {compartible &&
+                                        template.imagenes.length > 0 && (
+                                            <Button
+                                                variant="outline"
+                                                disabled={
+                                                    compartiendo === template.id
+                                                }
+                                                onClick={async () => {
+                                                    setCompartiendo(
+                                                        template.id,
+                                                    );
+                                                    await compartirTodo(
+                                                        template.content,
+                                                        template.imagenes.map(
+                                                            (i) => i.url,
+                                                        ),
+                                                    ).catch(() => false);
+                                                    setCompartiendo(null);
+                                                }}
+                                                title="Abre el menú Compartir con el texto y todas las imágenes: elige WhatsApp y el chat"
+                                            >
+                                                {compartiendo ===
+                                                template.id ? (
+                                                    <LoaderCircle className="animate-spin" />
+                                                ) : (
+                                                    <Share2 />
+                                                )}
+                                                Compartir
+                                            </Button>
+                                        )}
                                     <Button
-                                        onClick={() => copy(template)}
+                                        onClick={() =>
+                                            porPasos(template)
+                                                ? copiarPorPasos(template)
+                                                : copy(template)
+                                        }
                                         variant={
                                             copied ? 'secondary' : 'default'
                                         }
@@ -300,7 +423,27 @@ export default function SalesTemplatesList({
                                         )}
                                     >
                                         {copied ? <Check /> : <Copy />}
-                                        {copied ? '¡Copiado!' : template.imagenes.length > 0 ? 'Copiar todo' : 'Copiar'}
+                                        {copied
+                                            ? '¡Copiado!'
+                                            : !porPasos(template)
+                                              ? template.imagenes.length > 0
+                                                  ? 'Copiar todo'
+                                                  : 'Copiar'
+                                              : (() => {
+                                                    const n =
+                                                        paso?.id === template.id
+                                                            ? paso.n
+                                                            : 0;
+                                                    const total =
+                                                        template.imagenes
+                                                            .length;
+                                                    if (n >= total)
+                                                        return 'Copiar texto';
+
+                                                    return total === 1
+                                                        ? 'Copiar imagen'
+                                                        : `Copiar imagen ${n + 1} de ${total}`;
+                                                })()}
                                     </Button>
                                 </CardFooter>
                             </Card>

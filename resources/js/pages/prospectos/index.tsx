@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import AppLayout from '@/layouts/app-layout';
-import { compartirTodo, copiarTodo, puedeCompartirImagenes } from '@/lib/envio-con-imagenes';
+import { compartirTodo, copiarImagen, copiarTodo, puedeCompartirImagenes } from '@/lib/envio-con-imagenes';
 import { Head, router, useForm } from '@inertiajs/react';
 import {
     CalendarClock,
@@ -535,7 +535,9 @@ function Contactar({ p, plantillas, canales, onCerrar }: { p: Prospecto; plantil
     };
 
     const copiar = async () => {
-        await copiarTodo(mensaje, imagenes);
+        // WhatsApp Web descarta el texto si viene con una imagen: ahí se copia sólo el texto.
+        if (canal === 'whatsapp') await navigator.clipboard.writeText(mensaje);
+        else await copiarTodo(mensaje, imagenes);
         setCopiado(true);
         setTimeout(() => setCopiado(false), 2000);
     };
@@ -553,8 +555,8 @@ function Contactar({ p, plantillas, canales, onCerrar }: { p: Prospecto; plantil
         // WhatsApp se abre antes del envío: si no, el navegador lo bloquea como ventana emergente.
         if (canal === 'whatsapp' && p.whatsapp) {
             if (imagenes.length > 0) {
-                // El chat se abre con el texto; la imagen queda copiada para pegarla con Ctrl+V.
-                await copiarTodo(mensaje, imagenes).catch(() => false);
+                // El chat se abre con el texto escrito; la imagen queda copiada para pegarla con Ctrl+V.
+                await copiarImagen(imagenes[0]).catch(() => undefined);
                 setPegar(true);
             }
             window.open(`https://wa.me/${p.whatsapp}?text=${encodeURIComponent(mensaje)}`, '_blank', 'noopener');
@@ -641,7 +643,7 @@ function Contactar({ p, plantillas, canales, onCerrar }: { p: Prospecto; plantil
                                     {imagenes.length === 1 ? 'Va con 1 imagen' : `Va con ${imagenes.length} imágenes`}.{' '}
                                     {compartible
                                         ? '"Compartir" manda el texto y todas las imágenes juntos: elige WhatsApp y el chat.'
-                                        : 'Al abrir WhatsApp la imagen queda copiada: pégala en el chat con Ctrl+V.'}
+                                        : 'Al abrir WhatsApp el texto queda escrito y la imagen copiada: pégala en el chat con Ctrl+V.'}
                                 </p>
                             </div>
                         )}
@@ -667,13 +669,13 @@ function Contactar({ p, plantillas, canales, onCerrar }: { p: Prospecto; plantil
 
                     {pegar && (
                         <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
-                            La imagen está copiada: en el chat de WhatsApp presiona <b>Ctrl+V</b> y el texto queda como su descripción.
+                            El texto ya está escrito en el chat y la imagen quedó copiada: presiona <b>Ctrl+V</b> en WhatsApp para adjuntarla y envía.
                         </p>
                     )}
 
                     <div className="flex flex-wrap justify-end gap-2 border-t border-sidebar-border/60 pt-4">
                         <Button variant="outline" onClick={copiar} disabled={!mensaje}>
-                            {copiado ? <Check /> : <Copy />} {copiado ? 'Copiado' : imagenes.length > 0 ? 'Copiar todo' : 'Copiar mensaje'}
+                            {copiado ? <Check /> : <Copy />} {copiado ? 'Copiado' : imagenes.length > 0 && canal !== 'whatsapp' ? 'Copiar todo' : 'Copiar mensaje'}
                         </Button>
                         {compartible && imagenes.length > 0 && canal === 'whatsapp' && (
                             <Button variant="outline" onClick={compartir} disabled={enviando || !mensaje}>
