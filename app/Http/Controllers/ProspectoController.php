@@ -115,13 +115,13 @@ class ProspectoController extends Controller
             }
         }
         if (isset($datos['seguimiento_en_dias'])) {
-            $cambios['proximo_seguimiento'] = $datos['seguimiento_en_dias'] > 0 ? now()->addDays($datos['seguimiento_en_dias'])->toDateString() : null;
+            $cambios['proximo_seguimiento'] = $datos['seguimiento_en_dias'] > 0 ? now()->addDays((int) $datos['seguimiento_en_dias'])->toDateString() : null;
         }
         $prospecto->update($cambios);
 
         return back()->with('mensaje', $datos['canal'] === 'nota'
             ? 'Nota guardada.'
-            : "Contacto con {$prospecto->nombre} registrado.".(! empty($cambios['proximo_seguimiento']) ? ' Seguimiento el '.now()->addDays($datos['seguimiento_en_dias'])->format('d-m').'.' : ''));
+            : "Contacto con {$prospecto->nombre} registrado.".(! empty($cambios['proximo_seguimiento']) ? ' Seguimiento el '.now()->addDays((int) $datos['seguimiento_en_dias'])->format('d-m').'.' : ''));
     }
 
     /**

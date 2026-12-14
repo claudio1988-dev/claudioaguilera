@@ -97,7 +97,7 @@ class ProspectoDocumentoController extends Controller
                 'iva' => (int) round($neto * $tasaIva),
                 'condiciones' => $datos['condiciones'] ?? null,
                 'fecha' => $fecha,
-                'vence' => $fecha->copy()->addDays($datos['validez_dias']),
+                'vence' => $fecha->copy()->addDays((int) $datos['validez_dias']),
                 'emisor' => config('cotizaciones'),
                 'logo' => is_file($logo) ? 'data:image/png;base64,'.base64_encode((string) file_get_contents($logo)) : null,
             ])->setPaper('letter')->setOption('isFontSubsettingEnabled', true)->output();

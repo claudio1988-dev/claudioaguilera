@@ -232,9 +232,9 @@ class ProspectosTest extends TestCase
                 ['descripcion' => 'Capacitación', 'cantidad' => 2, 'precio' => 100000],
             ],
             'tipo_proyecto' => 'erp',
-            'validez_dias' => 15,
+            'validez_dias' => '15',
             'condiciones' => '50% al inicio.',
-            'seguimiento_en_dias' => 3,
+            'seguimiento_en_dias' => '3',
         ];
         $this->post("/prospectos/{$p->id}/cotizaciones", $datos)->assertSessionHasNoErrors();
         $this->post("/prospectos/{$p->id}/cotizaciones", $datos)->assertSessionHasNoErrors();
