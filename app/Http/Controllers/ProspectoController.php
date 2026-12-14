@@ -23,7 +23,7 @@ class ProspectoController extends Controller
     public function index(): Response
     {
         $prospectos = Prospecto::query()
-            ->with(['contactos' => fn ($q) => $q->with('plantilla:id,industry,channel')])
+            ->with(['contactos' => fn ($q) => $q->with('plantilla:id,industry,channel'), 'documentos'])
             ->orderBy('rubro')
             ->orderBy('ciudad')
             ->orderBy('nombre')
@@ -34,6 +34,7 @@ class ProspectoController extends Controller
             'estados' => Prospecto::ESTADOS,
             'enConversacion' => Prospecto::EN_CONVERSACION,
             'canales' => Prospecto::CANALES,
+            'tiposDocumento' => \App\Models\ProspectoDocumento::TIPOS,
             'plantillas' => SalesTemplate::with('imagenes')->orderBy('industry')->orderBy('channel')->get(['id', 'industry', 'channel', 'content']),
             'rubros' => Prospecto::distinct()->orderBy('rubro')->pluck('rubro'),
             'hoy' => now()->toDateString(),
@@ -57,6 +58,7 @@ class ProspectoController extends Controller
     public function destroy(Prospecto $prospecto): RedirectResponse
     {
         $prospecto->delete();
+        \Illuminate\Support\Facades\Storage::disk('local')->deleteDirectory("prospectos/{$prospecto->id}");
 
         return back()->with('mensaje', "{$prospecto->nombre} eliminado.");
     }

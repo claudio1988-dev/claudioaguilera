@@ -1,5 +1,5 @@
 import Heading from '@/components/heading';
-import { Avisos, control } from '@/components/panel/comun';
+import { Avisos, control, pesos } from '@/components/panel/comun';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
@@ -8,13 +8,17 @@ import { compartirTodo, copiarImagen, puedeCompartirImagenes } from '@/lib/envio
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 import EnvioProspecto from '@/components/whatsapp/envio-prospecto';
 import { abrirChat } from '@/lib/whatsapp';
+import { cn } from '@/lib/utils';
 import {
     CalendarClock,
     Check,
     ChevronDown,
     Copy,
     ExternalLink,
+    FileText,
     FileUp,
+    Paperclip,
+    Trash2,
     Image as ImageIcon,
     Globe,
     MapPin,
@@ -37,6 +41,8 @@ type Contacto = {
     plantilla: { id: number; industry: string; channel: string } | null;
 };
 
+type Documento = { id: number; tipo: string; nombre: string; tamano: number; monto: number | null; created_at: string };
+
 type Prospecto = {
     id: number;
     rubro: string;
@@ -55,6 +61,7 @@ type Prospecto = {
     notas: string | null;
     cliente_id: number | null;
     contactos: Contacto[];
+    documentos: Documento[];
 };
 
 type Plantilla = { id: number; industry: string; channel: string; content: string; imagenes: { id: number; url: string }[] };
@@ -64,6 +71,7 @@ type Props = {
     estados: Record<string, string>;
     enConversacion: string[];
     canales: Record<string, string>;
+    tiposDocumento: Record<string, string>;
     plantillas: Plantilla[];
     rubros: string[];
     hoy: string;
@@ -351,6 +359,7 @@ export default function ProspectosIndex(props: Props) {
                 p={ficha}
                 estados={estados}
                 canales={props.canales}
+                tiposDocumento={props.tiposDocumento}
                 rubros={props.rubros}
                 rubroActual={f.rubro}
                 ciudadActual={f.ciudad}
@@ -413,6 +422,7 @@ function Fila({ p, estados, hoy, canales, onContactar, onFicha }: {
 }) {
     const seguimiento = p.proximo_seguimiento && !['ganado', 'descartado'].includes(p.estado) ? cuando(p.proximo_seguimiento, hoy) : null;
     const ultimo = p.contactos.find((c) => c.canal !== 'nota');
+    const cotizacion = p.documentos.find((d) => d.tipo === 'cotizacion');
     // Con WhatsApp conectado, el número abre el chat en una burbuja; si no, WhatsApp Web.
     const conectado = !!usePage<{ whatsappConectado?: boolean }>().props.whatsappConectado;
 
@@ -430,6 +440,17 @@ function Fila({ p, estados, hoy, canales, onContactar, onFicha }: {
                             <span className="tabular-nums">{p.rating.toFixed(1).replace('.', ',')}</span>
                             {p.resenas !== null && <span>({p.resenas})</span>}
                         </span>
+                    )}
+                    {cotizacion && (
+                        <a
+                            href={`/prospectos/documentos/${cotizacion.id}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            title={`Cotización: ${cotizacion.nombre}`}
+                            className="inline-flex items-center gap-1 rounded-full bg-violet-100 px-2 py-0.5 text-[11px] font-medium text-violet-800 hover:bg-violet-200 dark:bg-violet-500/15 dark:text-violet-300"
+                        >
+                            <Paperclip className="h-3 w-3" /> {cotizacion.monto ? pesos(cotizacion.monto) : 'Cotización'}
+                        </a>
                     )}
                     {p.cliente_id && (
                         <a href={`/clientes/${p.cliente_id}`} className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-medium text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300">
@@ -783,10 +804,11 @@ function Contactar({ p, plantillas, canales, onCerrar }: { p: Prospecto; plantil
 }
 
 /** La ficha: datos, notas y todo lo que se le ha dicho. También sirve para crear uno nuevo. */
-function Ficha({ p, estados, canales, rubros, rubroActual, ciudadActual, hoy, onCerrar, onContactar }: {
+function Ficha({ p, estados, canales, tiposDocumento, rubros, rubroActual, ciudadActual, hoy, onCerrar, onContactar }: {
     p: Prospecto | 'nuevo' | null;
     estados: Record<string, string>;
     canales: Record<string, string>;
+    tiposDocumento: Record<string, string>;
     rubros: string[];
     rubroActual: string;
     ciudadActual: string;
@@ -929,6 +951,8 @@ function Ficha({ p, estados, canales, rubros, rubroActual, ciudadActual, hoy, on
                         </div>
                     </form>
 
+                    {existente && <Documentos p={existente} tipos={tiposDocumento} hoy={hoy} />}
+
                     {existente && (
                         <div>
                             <h3 className="mb-2 text-sm font-semibold">Historial</h3>
@@ -969,6 +993,91 @@ function Ficha({ p, estados, canales, rubros, rubroActual, ciudadActual, hoy, on
 }
 
 /** Pegar una planilla tal cual: las columnas se reconocen por el título. */
+const peso = (b: number) => (b >= 1048576 ? `${(b / 1048576).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
+
+/** Cotizaciones y otros archivos del prospecto. Adjuntar una cotización la anota y avanza el estado. */
+function Documentos({ p, tipos, hoy }: { p: Prospecto; tipos: Record<string, string>; hoy: string }) {
+    const form = useForm<{ archivo: File | null; tipo: string; monto: string }>({ archivo: null, tipo: 'cotizacion', monto: '' });
+    const [input, setInput] = useState(0);
+
+    const subir = (e: React.FormEvent) => {
+        e.preventDefault();
+        form.transform((d) => ({ ...d, monto: d.monto.replace(/\D/g, '') || null }));
+        form.post(`/prospectos/${p.id}/documentos`, {
+            forceFormData: true,
+            preserveScroll: true,
+            preserveState: true,
+            onSuccess: () => {
+                form.reset();
+                setInput((n) => n + 1);
+            },
+        });
+    };
+
+    return (
+        <div>
+            <h3 className="mb-2 text-sm font-semibold">Documentos</h3>
+            {p.documentos.length > 0 && (
+                <ul className="mb-3 divide-y divide-sidebar-border rounded-md border border-sidebar-border">
+                    {p.documentos.map((d) => (
+                        <li key={d.id} className="flex items-center gap-3 px-3 py-2">
+                            <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
+                            <a href={`/prospectos/documentos/${d.id}`} target="_blank" rel="noreferrer" className="min-w-0 flex-1">
+                                <span className="block truncate text-sm font-medium hover:underline">{d.nombre}</span>
+                                <span className="block text-xs text-muted-foreground">
+                                    {tipos[d.tipo] ?? d.tipo}
+                                    {d.monto ? ` · ${pesos(d.monto)} + IVA` : ''} · {peso(d.tamano)} · {hace(d.created_at, hoy)}
+                                </span>
+                            </a>
+                            <button
+                                type="button"
+                                title="Eliminar"
+                                onClick={() => confirm(`¿Eliminar ${d.nombre}?`) && router.delete(`/prospectos/documentos/${d.id}`, { preserveScroll: true, preserveState: true })}
+                                className="text-muted-foreground hover:text-red-600"
+                            >
+                                <Trash2 className="h-4 w-4" />
+                            </button>
+                        </li>
+                    ))}
+                </ul>
+            )}
+            <form onSubmit={subir} className="space-y-2 rounded-md border border-dashed border-sidebar-border p-3">
+                <input
+                    key={input}
+                    type="file"
+                    accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png"
+                    onChange={(e) => form.setData('archivo', e.target.files?.[0] ?? null)}
+                    className="block w-full text-sm file:mr-3 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-1.5 file:text-sm file:font-medium"
+                />
+                <div className="flex flex-wrap gap-2">
+                    <select value={form.data.tipo} onChange={(e) => form.setData('tipo', e.target.value)} className={cn(control, 'w-auto')}>
+                        {Object.entries(tipos).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                    </select>
+                    {form.data.tipo === 'cotizacion' && (
+                        <input
+                            value={form.data.monto}
+                            onChange={(e) => {
+                                const d = e.target.value.replace(/\D/g, '');
+                                form.setData('monto', d ? Number(d).toLocaleString('es-CL') : '');
+                            }}
+                            inputMode="numeric"
+                            placeholder="Monto neto (opcional)"
+                            className={cn(control, 'w-44')}
+                        />
+                    )}
+                    <Button type="submit" variant="outline" disabled={!form.data.archivo || form.processing}>
+                        <Paperclip /> {form.processing ? 'Subiendo…' : 'Adjuntar'}
+                    </Button>
+                </div>
+                {(form.errors.archivo || form.errors.monto || form.errors.tipo) && (
+                    <p className="text-xs text-red-600">{form.errors.archivo || form.errors.monto || form.errors.tipo}</p>
+                )}
+                <p className="text-xs text-muted-foreground">Una cotización o propuesta queda en el historial y pasa el prospecto a "Propuesta enviada".</p>
+            </form>
+        </div>
+    );
+}
+
 function Importar({ abierto, rubros, rubroActual, onCerrar }: { abierto: boolean; rubros: string[]; rubroActual: string; onCerrar: () => void }) {
     const form = useForm({ rubro: rubroActual, ciudad: '', texto: '' });
 

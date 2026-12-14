@@ -44,6 +44,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('prospectos/{prospecto}', [ProspectoController::class, 'destroy'])->name('prospectos.destroy');
     Route::post('prospectos/{prospecto}/contactos', [ProspectoController::class, 'contactar'])->name('prospectos.contactar');
     Route::post('prospectos/{prospecto}/cliente', [ProspectoController::class, 'convertir'])->name('prospectos.convertir');
+    Route::post('prospectos/{prospecto}/documentos', [\App\Http\Controllers\ProspectoDocumentoController::class, 'store'])->name('prospectos.documentos.store');
+    Route::get('prospectos/documentos/{documento}', [\App\Http\Controllers\ProspectoDocumentoController::class, 'show'])->name('prospectos.documentos.show');
+    Route::delete('prospectos/documentos/{documento}', [\App\Http\Controllers\ProspectoDocumentoController::class, 'destroy'])->name('prospectos.documentos.destroy');
 
     // WhatsApp (API de Meta): bandeja, burbujas, conexión y campañas.
     Route::prefix('whatsapp')->name('whatsapp.')->group(function () {

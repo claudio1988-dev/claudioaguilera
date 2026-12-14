@@ -47,6 +47,11 @@ class Prospecto extends Model
         return $this->hasMany(ProspectoContacto::class)->latest()->latest('id');
     }
 
+    public function documentos(): HasMany
+    {
+        return $this->hasMany(ProspectoDocumento::class)->latest()->latest('id');
+    }
+
     public function cliente(): BelongsTo
     {
         return $this->belongsTo(Cliente::class);

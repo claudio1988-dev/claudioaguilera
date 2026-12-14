@@ -147,4 +147,48 @@ class ProspectosTest extends TestCase
         $this->assertSame(['Óptica Casanova', 'Ópticas', 'Santa Cruz', '+56953022452', 'activo'], [$cliente->nombre, $cliente->rubro, $cliente->ciudad, $cliente->telefono, $cliente->estado]);
         $this->assertSame(['ganado', $cliente->id], [$p->fresh()->estado, $p->fresh()->cliente_id]);
     }
+
+    public function test_adjunta_una_cotizacion_la_anota_y_pasa_a_propuesta()
+    {
+        \Illuminate\Support\Facades\Storage::fake('local');
+        $p = Prospecto::create(['rubro' => 'Ópticas', 'ciudad' => 'Rancagua', 'nombre' => 'Óptica Uno', 'estado' => 'respondio']);
+
+        $this->actingAs($this->usuario())
+            ->post("/prospectos/{$p->id}/documentos", [
+                'archivo' => \Illuminate\Http\UploadedFile::fake()->create('cotizacion.pdf', 120, 'application/pdf'),
+                'tipo' => 'cotizacion',
+                'monto' => '2500000',
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('mensaje', fn ($m) => str_contains($m, 'Propuesta enviada'));
+
+        $doc = $p->documentos()->firstOrFail();
+        $this->assertSame([2500000, 'cotizacion.pdf'], [$doc->monto, $doc->nombre]);
+        \Illuminate\Support\Facades\Storage::disk('local')->assertExists($doc->ruta);
+        $this->assertSame('propuesta', $p->fresh()->estado);
+        $this->assertStringContainsString('$2.500.000 + IVA', $p->contactos()->first()->mensaje);
+
+        $this->get("/prospectos/documentos/{$doc->id}")->assertOk();
+
+        $this->delete("/prospectos/documentos/{$doc->id}");
+        \Illuminate\Support\Facades\Storage::disk('local')->assertMissing($doc->ruta);
+        $this->assertSame(0, $p->documentos()->count());
+    }
+
+    public function test_un_documento_no_retrocede_el_estado_ni_se_ve_sin_sesion()
+    {
+        \Illuminate\Support\Facades\Storage::fake('local');
+        $p = Prospecto::create(['rubro' => 'Ópticas', 'ciudad' => 'Rancagua', 'nombre' => 'Óptica Dos', 'estado' => 'ganado']);
+
+        $this->actingAs($this->usuario())
+            ->post("/prospectos/{$p->id}/documentos", ['archivo' => \Illuminate\Http\UploadedFile::fake()->create('contrato.exe', 10), 'tipo' => 'contrato'])
+            ->assertSessionHasErrors('archivo');
+
+        $this->post("/prospectos/{$p->id}/documentos", ['archivo' => \Illuminate\Http\UploadedFile::fake()->create('cotizacion.pdf', 10, 'application/pdf'), 'tipo' => 'cotizacion']);
+        $this->assertSame('ganado', $p->fresh()->estado);
+        $doc = $p->documentos()->firstOrFail();
+
+        auth()->logout();
+        $this->get("/prospectos/documentos/{$doc->id}")->assertRedirect(route('login'));
+    }
 }
