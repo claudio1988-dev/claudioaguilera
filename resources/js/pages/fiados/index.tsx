@@ -14,6 +14,7 @@ import {
     Pencil,
     Plus,
     Receipt,
+    ShoppingBasket,
     Sparkles,
     Trash2,
     Upload,
@@ -264,12 +265,8 @@ export default function FiadosIndex({
             <header className="sticky top-0 z-20 border-b border-emerald-950/[0.07] bg-white/80 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/85">
                 <div className="mx-auto flex max-w-2xl items-center justify-between px-4 py-3">
                     <div className="flex items-center gap-3">
-                        <div className="h-10 w-10 overflow-hidden rounded-xl shadow-sm ring-1 ring-amber-400/40">
-                            <img
-                                src="/images/fiados/logo-34.jpg"
-                                alt="Logo Cuenta N° 34"
-                                className="h-full w-full object-cover"
-                            />
+                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-600 to-emerald-700 text-white shadow-sm ring-1 ring-emerald-950/10">
+                            <ShoppingBasket className="h-5 w-5" />
                         </div>
                         <div>
                             <h1 className="flex items-center gap-2 text-base font-bold leading-tight tracking-tight text-slate-900 dark:text-white">

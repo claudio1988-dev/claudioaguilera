@@ -1,5 +1,5 @@
 import { Head, usePage } from '@inertiajs/react';
-import { Eye, EyeOff, Lock, Mail, Sparkles } from 'lucide-react';
+import { Eye, EyeOff, Lock, Mail, ShoppingBasket, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 
 export default function FiadosLogin({ csrfToken }: { csrfToken: string }) {
@@ -22,12 +22,8 @@ export default function FiadosLogin({ csrfToken }: { csrfToken: string }) {
                 >
                     <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-emerald-950/20 to-emerald-950/60" />
                     <div className="relative z-10 flex flex-col items-center">
-                        <div className="h-16 w-16 overflow-hidden rounded-2xl shadow-lg ring-2 ring-amber-300/45">
-                            <img
-                                src="/images/fiados/logo-34.jpg"
-                                alt="Logo Cuenta N° 34"
-                                className="h-full w-full object-cover"
-                            />
+                        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-600 to-emerald-700 text-white shadow-lg ring-2 ring-white/25">
+                            <ShoppingBasket className="h-7 w-7" />
                         </div>
                         <span className="mt-3 inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-widest text-amber-200 ring-1 ring-amber-300/25 backdrop-blur-md">
                             <Sparkles className="h-2.5 w-2.5" /> Libreta Digital · N° 34
