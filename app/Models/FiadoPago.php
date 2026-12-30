@@ -15,6 +15,7 @@ class FiadoPago extends Model
         'total',
         'cantidad_items',
         'nota',
+        'comprobante_ruta',
         'pagado_at',
     ];
 

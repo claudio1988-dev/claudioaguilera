@@ -1,11 +1,14 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 import {
+    Camera,
     Check,
     CheckCircle2,
     ChevronDown,
     ChevronUp,
     Copy,
+    Download,
     History,
+    Image as ImageIcon,
     Loader2,
     LogOut,
     Pencil,
@@ -13,10 +16,11 @@ import {
     Receipt,
     ShoppingBasket,
     Trash2,
+    Upload,
     Wallet,
     X,
 } from 'lucide-react';
-import { FormEvent, useRef, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 
 interface FiadoItem {
     id: number;
@@ -33,6 +37,7 @@ interface FiadoPagoHistorial {
     nota: string | null;
     pagado_por?: string | null;
     pagado_at: string | null;
+    comprobante_url?: string | null;
     items: FiadoItem[];
 }
 
@@ -108,17 +113,59 @@ export default function FiadosIndex({
         precio: '',
     });
 
-    const formPago = useForm({
+    const formPago = useForm<{ nota: string; comprobante: File | null }>({
         nota: '',
+        comprobante: null,
     });
 
     const [confirmandoPago, setConfirmandoPago] = useState(false);
+    const [previewComprobante, setPreviewComprobante] = useState<string | null>(null);
+    const [comprobanteModal, setComprobanteModal] = useState<{ url: string; titulo: string } | null>(null);
+    const [subiendoPagoId, setSubiendoPagoId] = useState<number | null>(null);
     const [copiado, setCopiado] = useState(false);
     const [editandoId, setEditandoId] = useState<number | null>(null);
     const [editDetalle, setEditDetalle] = useState('');
     const [editPrecio, setEditPrecio] = useState('');
     const [guardandoEdit, setGuardandoEdit] = useState(false);
     const [pagoExpandido, setPagoExpandido] = useState<number | null>(null);
+
+    const inputCamaraPago = useRef<HTMLInputElement | null>(null);
+    const inputArchivoPago = useRef<HTMLInputElement | null>(null);
+
+    useEffect(() => {
+        return () => {
+            if (previewComprobante) URL.revokeObjectURL(previewComprobante);
+        };
+    }, [previewComprobante]);
+
+    useEffect(() => {
+        if (!comprobanteModal) return;
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') setComprobanteModal(null);
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [comprobanteModal]);
+
+    const seleccionarComprobantePago = (archivo: File | null) => {
+        formPago.setData('comprobante', archivo);
+        if (previewComprobante) URL.revokeObjectURL(previewComprobante);
+        setPreviewComprobante(archivo ? URL.createObjectURL(archivo) : null);
+    };
+
+    const subirComprobanteHistorial = (pagoId: number, archivo: File | null) => {
+        if (!archivo) return;
+        setSubiendoPagoId(pagoId);
+        router.post(
+            `/fiados/pagos/${pagoId}/comprobante`,
+            { comprobante: archivo },
+            {
+                forceFormData: true,
+                preserveScroll: true,
+                onFinish: () => setSubiendoPagoId(null),
+            },
+        );
+    };
 
     const agregarItem = (e: FormEvent) => {
         e.preventDefault();
@@ -161,9 +208,11 @@ export default function FiadosIndex({
     const confirmarPagoCuenta = (e: FormEvent) => {
         e.preventDefault();
         formPago.post('/fiados/pagar', {
+            forceFormData: true,
             preserveScroll: true,
             onSuccess: () => {
                 formPago.reset();
+                seleccionarComprobantePago(null);
                 setConfirmandoPago(false);
             },
         });
@@ -301,19 +350,92 @@ export default function FiadosIndex({
                         )}
                     </div>
 
-                    {/* Confirmación inline de pago */}
+                    {/* Confirmación inline de pago con foto opcional de comprobante */}
                     {confirmandoPago && !alDia && (
                         <form
                             onSubmit={confirmarPagoCuenta}
-                            className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 dark:border-emerald-900/60 dark:bg-emerald-950/30"
+                            className="mt-4 space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 dark:border-emerald-900/60 dark:bg-emerald-950/30"
                         >
-                            <p className="text-sm font-semibold text-emerald-950 dark:text-emerald-200">
-                                ¿Confirmas el pago de {clp(saldoActual)}?
-                            </p>
-                            <p className="mt-0.5 text-xs text-emerald-800/80 dark:text-emerald-300/80">
-                                Las {pendientes.length} compras pasarán al historial y tu saldo quedará en $0.
-                            </p>
-                            <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                            <div>
+                                <p className="text-sm font-semibold text-emerald-950 dark:text-emerald-200">
+                                    ¿Confirmas el pago de {clp(saldoActual)}?
+                                </p>
+                                <p className="mt-0.5 text-xs text-emerald-800/80 dark:text-emerald-300/80">
+                                    Las {pendientes.length} compras pasarán al historial y tu saldo quedará en $0.
+                                </p>
+                            </div>
+
+                            {/* Foto opcional del comprobante (boleta, voucher o pantallazo de transferencia) */}
+                            <div className="rounded-xl border border-dashed border-emerald-300 bg-white/80 p-3 dark:border-emerald-800 dark:bg-slate-900/60">
+                                <input
+                                    ref={inputCamaraPago}
+                                    type="file"
+                                    accept="image/*"
+                                    capture="environment"
+                                    className="hidden"
+                                    onChange={(e) => seleccionarComprobantePago(e.target.files?.[0] ?? null)}
+                                />
+                                <input
+                                    ref={inputArchivoPago}
+                                    type="file"
+                                    accept="image/jpeg,image/png,image/webp"
+                                    className="hidden"
+                                    onChange={(e) => seleccionarComprobantePago(e.target.files?.[0] ?? null)}
+                                />
+
+                                {previewComprobante ? (
+                                    <div className="flex items-center gap-3">
+                                        <img
+                                            src={previewComprobante}
+                                            alt="Vista previa comprobante"
+                                            className="h-16 w-16 rounded-lg border border-slate-200 object-cover dark:border-slate-700"
+                                        />
+                                        <div className="min-w-0 flex-1">
+                                            <p className="truncate text-xs font-semibold text-emerald-900 dark:text-emerald-200">
+                                                Comprobante listo para guardar
+                                            </p>
+                                            <p className="text-[11px] text-slate-500">
+                                                Quedará archivado en el historial de pagos.
+                                            </p>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={() => seleccionarComprobantePago(null)}
+                                            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-rose-600 dark:hover:bg-slate-800"
+                                            title="Quitar foto"
+                                        >
+                                            <X className="h-4 w-4" />
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                                            Comprobante de pago (opcional)
+                                        </span>
+                                        <div className="flex flex-wrap gap-1.5">
+                                            <button
+                                                type="button"
+                                                onClick={() => inputCamaraPago.current?.click()}
+                                                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
+                                            >
+                                                <Camera className="h-3.5 w-3.5" /> Sacar foto
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => inputArchivoPago.current?.click()}
+                                                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                                            >
+                                                <Upload className="h-3.5 w-3.5" /> Subir imagen
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
+                                {formPago.errors.comprobante && (
+                                    <p className="mt-1.5 text-xs font-medium text-rose-600">{formPago.errors.comprobante}</p>
+                                )}
+                            </div>
+
+                            <div className="flex flex-col gap-2 sm:flex-row">
                                 <input
                                     type="text"
                                     value={formPago.data.nota}
@@ -332,7 +454,10 @@ export default function FiadosIndex({
                                     </button>
                                     <button
                                         type="button"
-                                        onClick={() => setConfirmandoPago(false)}
+                                        onClick={() => {
+                                            seleccionarComprobantePago(null);
+                                            setConfirmandoPago(false);
+                                        }}
                                         className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
                                     >
                                         Cancelar
@@ -560,6 +685,14 @@ export default function FiadosIndex({
                                                 </p>
                                             </div>
                                             <div className="flex shrink-0 items-center gap-2">
+                                                {pago.comprobante_url && (
+                                                    <span
+                                                        className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-700 dark:bg-sky-950/50 dark:text-sky-300"
+                                                        title="Tiene foto de comprobante"
+                                                    >
+                                                        <ImageIcon className="h-3 w-3" /> Foto
+                                                    </span>
+                                                )}
                                                 <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 font-mono text-xs font-bold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
                                                     {clp(pago.total)}
                                                 </span>
@@ -571,23 +704,99 @@ export default function FiadosIndex({
                                             </div>
                                         </button>
 
-                                        {abierto && pago.items.length > 0 && (
-                                            <ul className="border-t border-slate-100 bg-slate-50/70 px-5 py-2.5 text-xs dark:border-slate-800 dark:bg-slate-950/40">
-                                                {pago.items.map((it) => (
-                                                    <li
-                                                        key={it.id}
-                                                        className="flex items-center justify-between gap-2 py-1 text-slate-600 dark:text-slate-300"
-                                                    >
-                                                        <span className="truncate">
-                                                            {it.detalle}
-                                                            <span className="ml-1.5 text-[10px] text-slate-400">
-                                                                ({fechaHumana(it.created_at)})
-                                                            </span>
-                                                        </span>
-                                                        <span className="shrink-0 font-mono font-semibold">{clp(it.precio)}</span>
-                                                    </li>
-                                                ))}
-                                            </ul>
+                                        {abierto && (
+                                            <div className="border-t border-slate-100 bg-slate-50/70 px-5 py-3 text-xs dark:border-slate-800 dark:bg-slate-950/40">
+                                                {/* Comprobante de pago adjunto o botones para tomar/subir foto */}
+                                                <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white p-2.5 dark:border-slate-800 dark:bg-slate-900">
+                                                    {pago.comprobante_url ? (
+                                                        <div className="flex items-center gap-2.5">
+                                                            <button
+                                                                type="button"
+                                                                onClick={() =>
+                                                                    setComprobanteModal({
+                                                                        url: pago.comprobante_url!,
+                                                                        titulo: `Comprobante · ${fechaPago(pago.pagado_at)} (${clp(pago.total)})`,
+                                                                    })
+                                                                }
+                                                                className="group relative h-12 w-12 overflow-hidden rounded-lg border border-slate-200 dark:border-slate-700"
+                                                                title="Ver comprobante en grande"
+                                                            >
+                                                                <img
+                                                                    src={pago.comprobante_url}
+                                                                    alt="Comprobante de pago"
+                                                                    className="h-full w-full object-cover"
+                                                                />
+                                                            </button>
+                                                            <div>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() =>
+                                                                        setComprobanteModal({
+                                                                            url: pago.comprobante_url!,
+                                                                            titulo: `Comprobante · ${fechaPago(pago.pagado_at)} (${clp(pago.total)})`,
+                                                                        })
+                                                                    }
+                                                                    className="font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
+                                                                >
+                                                                    Ver comprobante
+                                                                </button>
+                                                                <p className="text-[11px] text-slate-400">Toca para ampliar</p>
+                                                            </div>
+                                                        </div>
+                                                    ) : (
+                                                        <span className="text-slate-500">Sin foto de comprobante todavía</span>
+                                                    )}
+
+                                                    <div className="flex flex-wrap items-center gap-1.5">
+                                                        <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-emerald-700">
+                                                            {subiendoPagoId === pago.id ? (
+                                                                <Loader2 className="h-3 w-3 animate-spin" />
+                                                            ) : (
+                                                                <Camera className="h-3 w-3" />
+                                                            )}
+                                                            {pago.comprobante_url ? 'Cambiar foto' : 'Sacar foto'}
+                                                            <input
+                                                                type="file"
+                                                                accept="image/*"
+                                                                capture="environment"
+                                                                className="hidden"
+                                                                disabled={subiendoPagoId === pago.id}
+                                                                onChange={(e) => subirComprobanteHistorial(pago.id, e.target.files?.[0] ?? null)}
+                                                            />
+                                                        </label>
+                                                        <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+                                                            <Upload className="h-3 w-3" /> Subir
+                                                            <input
+                                                                type="file"
+                                                                accept="image/jpeg,image/png,image/webp"
+                                                                className="hidden"
+                                                                disabled={subiendoPagoId === pago.id}
+                                                                onChange={(e) => subirComprobanteHistorial(pago.id, e.target.files?.[0] ?? null)}
+                                                            />
+                                                        </label>
+                                                    </div>
+                                                </div>
+
+                                                {pago.items.length > 0 && (
+                                                    <ul>
+                                                        {pago.items.map((it) => (
+                                                            <li
+                                                                key={it.id}
+                                                                className="flex items-center justify-between gap-2 py-1 text-slate-600 dark:text-slate-300"
+                                                            >
+                                                                <span className="truncate">
+                                                                    {it.detalle}
+                                                                    <span className="ml-1.5 text-[10px] text-slate-400">
+                                                                        ({fechaHumana(it.created_at)}
+                                                                        {it.registrado_por ? ` · ${it.registrado_por}` : ''})
+                                                                    </span>
+                                                                </span>
+                                                                <span className="shrink-0 font-mono font-semibold">{clp(it.precio)}</span>
+                                                            </li>
+                                                        ))}
+                                                    </ul>
+                                                )}
+                                            </div>
                                         )}
                                     </div>
                                 );
@@ -596,6 +805,50 @@ export default function FiadosIndex({
                     </section>
                 )}
             </main>
+
+            {/* Visor modal del comprobante de pago */}
+            {comprobanteModal && (
+                <div
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 p-3 backdrop-blur-sm sm:p-6"
+                    onClick={() => setComprobanteModal(null)}
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label={comprobanteModal.titulo}
+                >
+                    <div
+                        className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-slate-900 shadow-2xl ring-1 ring-white/10"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className="flex items-center justify-between gap-2 border-b border-slate-800 px-4 py-3 text-white">
+                            <p className="truncate text-sm font-semibold">{comprobanteModal.titulo}</p>
+                            <div className="flex items-center gap-1.5">
+                                <a
+                                    href={comprobanteModal.url}
+                                    download="comprobante-pago.jpg"
+                                    className="inline-flex items-center gap-1 rounded-lg bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-700"
+                                >
+                                    <Download className="h-3.5 w-3.5" /> Descargar
+                                </a>
+                                <button
+                                    type="button"
+                                    onClick={() => setComprobanteModal(null)}
+                                    className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+                                    aria-label="Cerrar"
+                                >
+                                    <X className="h-5 w-5" />
+                                </button>
+                            </div>
+                        </div>
+                        <div className="flex flex-1 items-center justify-center overflow-auto bg-slate-950 p-4">
+                            <img
+                                src={comprobanteModal.url}
+                                alt={comprobanteModal.titulo}
+                                className="max-h-[76vh] w-auto rounded-lg object-contain"
+                            />
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

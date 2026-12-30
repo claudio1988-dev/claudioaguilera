@@ -17,5 +17,7 @@ Route::prefix('fiados')->name('fiados.')->group(function () {
         Route::put('/{fiado}', [FiadoController::class, 'update'])->whereNumber('fiado')->name('update');
         Route::delete('/{fiado}', [FiadoController::class, 'destroy'])->whereNumber('fiado')->name('destroy');
         Route::post('/pagar', [FiadoController::class, 'pagar'])->name('pagar');
+        Route::post('/pagos/{pago}/comprobante', [FiadoController::class, 'subirComprobante'])->whereNumber('pago')->name('pagos.comprobante.store');
+        Route::get('/pagos/{pago}/comprobante', [FiadoController::class, 'comprobante'])->whereNumber('pago')->name('pagos.comprobante');
     });
 });

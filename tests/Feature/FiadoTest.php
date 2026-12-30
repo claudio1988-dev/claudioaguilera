@@ -6,6 +6,8 @@ use App\Models\Fiado;
 use App\Models\FiadoPago;
 use App\Models\FiadoUsuario;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
@@ -17,6 +19,7 @@ class FiadoTest extends TestCase
     {
         parent::setUp();
         $this->withoutVite();
+        Storage::fake('local');
     }
 
     public function test_requiere_login_propio_de_fiados(): void
@@ -79,10 +82,20 @@ class FiadoTest extends TestCase
                 ->has('pagos', 0)
             );
 
-        // Pagar toda la cuenta -> queda en $0 y se archiva en historial
-        $this->post('/fiados/pagar', ['nota' => 'Transferencia'])
+        // Pagar toda la cuenta adjuntando foto del comprobante -> queda en $0 y se archiva
+        $this->post('/fiados/pagar', [
+            'nota' => 'Transferencia',
+            'comprobante' => UploadedFile::fake()->image('boleta.jpg', 800, 1000),
+        ])
             ->assertRedirect()
             ->assertSessionHas('mensaje');
+
+        $pago = FiadoPago::firstOrFail();
+        $this->assertNotNull($pago->comprobante_ruta);
+        Storage::disk('local')->assertExists($pago->comprobante_ruta);
+
+        // El comprobante privado se puede ver autenticado
+        $this->get("/fiados/pagos/{$pago->id}/comprobante")->assertOk();
 
         $this->get('/fiados')
             ->assertOk()
@@ -95,8 +108,30 @@ class FiadoTest extends TestCase
                 ->where('pagos.0.cantidad_items', 2)
                 ->where('pagos.0.pagado_por', 'Mireya')
                 ->where('pagos.0.nota', 'Transferencia')
+                ->where('pagos.0.comprobante_url', fn ($u) => is_string($u) && str_contains($u, "/fiados/pagos/{$pago->id}/comprobante"))
                 ->where('totalPagadoHistorico', 8000)
             );
+
+        // Reemplazar foto del comprobante desde el historial borra la anterior
+        $rutaAnterior = $pago->comprobante_ruta;
+        $this->post("/fiados/pagos/{$pago->id}/comprobante", [
+            'comprobante' => UploadedFile::fake()->image('nuevo_comprobante.jpg', 600, 800),
+        ])->assertRedirect();
+
+        $pago->refresh();
+        $this->assertNotSame($rutaAnterior, $pago->comprobante_ruta);
+        Storage::disk('local')->assertMissing($rutaAnterior);
+        Storage::disk('local')->assertExists($pago->comprobante_ruta);
+
+        // Sin sesión no se puede ver el comprobante privado
+        $this->post('/fiados/logout');
+        $this->get("/fiados/pagos/{$pago->id}/comprobante")->assertRedirect('/fiados/login');
+
+        // Re-login para validar bloqueo de edición en ítems ya pagados
+        $this->post('/fiados/login', [
+            'email' => 'mireya.datos@gmail.com',
+            'password' => '168075672',
+        ]);
 
         // No deja modificar ítems ya pagados
         $itemPan->refresh();
