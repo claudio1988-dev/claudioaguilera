@@ -17,7 +17,7 @@ Route::get('/', function () {
 // Un caso de éxito por página. Los textos viven en resources/js/data/casos.ts:
 // al agregar uno, sumar acá su slug.
 Route::get('/casos/{slug}', fn (string $slug) => Inertia::render('CasoDeExito', ['slug' => $slug]))
-    ->whereIn('slug', ['concanon-opticas-sabayaty', 'lunasuite-ascolor', 'malalca-loft'])
+    ->whereIn('slug', ['concanon-opticas-sabayaty', 'lunasuite-ascolor', 'malalca-loft', 'cabanas-de-catillo'])
     ->name('casos.show');
 
 Route::post('/contact', [ContactController::class, 'send'])->name('contact.send');

@@ -1072,34 +1072,22 @@ export default function Welcome() {
                                 {selectedProject.descripcion}
                             </p>
 
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
-                                <div>
-                                    <h5 className="text-sm font-bold text-gray-900 dark:text-white uppercase tracking-wider mb-4 border-b pb-2">Características Clave</h5>
-                                    <ul className="space-y-3">
-                                        <li className="flex items-start text-gray-600 dark:text-gray-400">
-                                            <CheckCircle className="w-5 h-5 text-[#01D0FF] mr-3 flex-shrink-0 mt-0.5" />
-                                            <span>Sincronización en tiempo real</span>
-                                        </li>
-                                        <li className="flex items-start text-gray-600 dark:text-gray-400">
-                                            <CheckCircle className="w-5 h-5 text-[#01D0FF] mr-3 flex-shrink-0 mt-0.5" />
-                                            <span>Interfaz de usuario intuitiva</span>
-                                        </li>
-                                        <li className="flex items-start text-gray-600 dark:text-gray-400">
-                                            <CheckCircle className="w-5 h-5 text-[#01D0FF] mr-3 flex-shrink-0 mt-0.5" />
-                                            <span>Arquitectura escalable</span>
-                                        </li>
-                                    </ul>
-                                </div>
-                                <div>
-                                    <h5 className="text-sm font-bold text-gray-900 dark:text-white uppercase tracking-wider mb-4 border-b pb-2">Tecnologías</h5>
-                                    <div className="flex flex-wrap gap-2">
-                                        {['React', 'TypeScript', 'Tailwind CSS', 'Laravel', 'Vite'].map(tech => (
-                                            <span key={tech} className="px-3 py-1.5 bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 rounded-lg text-xs font-medium border border-gray-200 dark:border-gray-700">
-                                                {tech}
-                                            </span>
-                                        ))}
-                                    </div>
-                                </div>
+                            <div className="mb-8">
+                                <h5 className="text-sm font-bold text-gray-900 dark:text-white uppercase tracking-wider mb-4 border-b pb-2">Características Clave</h5>
+                                <ul className="space-y-3">
+                                    <li className="flex items-start text-gray-600 dark:text-gray-400">
+                                        <CheckCircle className="w-5 h-5 text-[#01D0FF] mr-3 flex-shrink-0 mt-0.5" />
+                                        <span>Sincronización en tiempo real</span>
+                                    </li>
+                                    <li className="flex items-start text-gray-600 dark:text-gray-400">
+                                        <CheckCircle className="w-5 h-5 text-[#01D0FF] mr-3 flex-shrink-0 mt-0.5" />
+                                        <span>Interfaz de usuario intuitiva</span>
+                                    </li>
+                                    <li className="flex items-start text-gray-600 dark:text-gray-400">
+                                        <CheckCircle className="w-5 h-5 text-[#01D0FF] mr-3 flex-shrink-0 mt-0.5" />
+                                        <span>Arquitectura escalable</span>
+                                    </li>
+                                </ul>
                             </div>
 
                             <div className="flex flex-col sm:flex-row gap-4 pt-6 border-t border-gray-100 dark:border-gray-800">

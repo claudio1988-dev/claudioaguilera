@@ -1289,6 +1289,7 @@ export default function MainLayout({ children }: MainLayoutProps) {
                                     nombre: 'LunaSuite',
                                     descripcion: 'Ecosistema SaaS multi-tenant diseñado para la digitalización integral de PyMES. Gestiona CRM, ventas e inventarios con arquitectura escalable.',
                                     url: 'https://www.lunasuite.cl',
+                                    casoSlug: 'lunasuite-ascolor',
                                     imagen: '/tecnologias/portafolio/lunasuite2.jpg',
                                     tags: ['SaaS', 'Cloud', 'ERP'],
                                     icon: <Layers className="w-5 h-5" />,
@@ -1299,8 +1300,9 @@ export default function MainLayout({ children }: MainLayoutProps) {
                                     nombre: 'Malalca Loft',
                                     descripcion: 'Aplicación de reservas con motor iCal para sincronizar Airbnb y Booking.com. Solución integral para la gestión de alojamientos turísticos con actualización en tiempo real.',
                                     url: 'https://www.malalcaloft.cl',
+                                    casoSlug: 'malalca-loft',
                                     imagen: '/tecnologias/portafolio/malalcaloft.jpg',
-                                    tags: ['Hospitality', 'iCal', 'React'],
+                                    tags: ['Hospitality', 'iCal', 'Reservas'],
                                     icon: <Home className="w-5 h-5" />,
                                     color: '#FF4D4D',
                                     lightColor: 'rgba(255, 77, 77, 0.1)',
@@ -1322,18 +1324,30 @@ export default function MainLayout({ children }: MainLayoutProps) {
                                 },
                                 {
                                     nombre: 'Cabañas de Catillo',
-                                    descripcion: 'Sitio web para reservas y muestra de cabañas turísticas. Desarrollado para brindar una experiencia de usuario amigable y resaltar los atractivos de la zona.',
+                                    descripcion: 'Plataforma integral de alojamiento turístico: motor de reservas directas sin comisiones, sincronización bidireccional con Airbnb y Booking.com, pagos con Webpay y Mercado Pago, facturación electrónica SII, WhatsApp con Agente IA 24/7 y asistente gerencial.',
                                     url: 'https://www.xn--cabaasdecatillo-1qb.cl/',
+                                    casoSlug: 'cabanas-de-catillo',
                                     imagen: '/tecnologias/portafolio/cabanasdecatillo.jpg',
-                                    tags: ['Hospitality', 'Turismo', 'Web'],
+                                    tags: ['Reservas', 'WhatsApp IA', 'Facturación SII'],
                                     icon: <Home className="w-5 h-5" />,
                                     color: '#10B981',
-                                    lightColor: 'rgba(16, 185, 129, 0.1)'
+                                    lightColor: 'rgba(16, 185, 129, 0.1)',
+                                    caracteristicas: [
+                                        'Motor de reservas directas sin comisiones y portal privado por reserva',
+                                        'Pagos con Webpay Plus, Mercado Pago, transferencia y abono del 50%',
+                                        'Channel Manager iCal bidireccional cada 15 min con Airbnb y Booking.com',
+                                        'WhatsApp Business + Agente IA 24/7 (audios, imágenes, PDF y campañas)',
+                                        'Facturación electrónica SII integrada (boletas, facturas y notas de crédito)',
+                                        'Recepción diaria, check-in/out automático, tarifas por temporada y extras',
+                                        'Asistente Gerencial IA en tiempo real, dashboard financiero y gastos',
+                                        'Correos automáticos, tarjeta digital NFC/QR, SEO administrable y 2FA'
+                                    ]
                                 },
                                 {
                                     nombre: 'Ópticas Sabayaty',
                                     descripcion: 'Plataforma integral para ópticas con dos sucursales: tienda online con probador virtual, reserva de horas, fichas clínicas, ventas en sucursal con facturación electrónica, inventario y campañas por WhatsApp.',
                                     url: 'https://www.opticasabayaty.cl',
+                                    casoSlug: 'concanon-opticas-sabayaty',
                                     imagen: '/tecnologias/portafolio/opticasabayaty.jpg',
                                     tags: ['ERP', 'E-commerce', 'Salud visual'],
                                     icon: <Glasses className="w-5 h-5" />,
@@ -1344,6 +1358,7 @@ export default function MainLayout({ children }: MainLayoutProps) {
                                     nombre: 'Concanon',
                                     descripcion: 'ERP para importadora y distribuidora mayorista de marquería óptica: catálogo B2B para ópticas, notas de venta, bodegas, despachos y facturación electrónica en lote ante el SII.',
                                     url: 'https://www.concanon.cl/b2b',
+                                    casoSlug: 'concanon-opticas-sabayaty',
                                     imagen: '/tecnologias/portafolio/concanon.jpg',
                                     tags: ['ERP', 'B2B', 'Distribución'],
                                     icon: <Boxes className="w-5 h-5" />,
@@ -1435,7 +1450,7 @@ export default function MainLayout({ children }: MainLayoutProps) {
                                     descripcion: 'Solución corporativa optimizada para conversión y SEO. Integra canales de soporte digital y catálogos técnicos industriales.',
                                     url: 'https://www.dnsservicios.cl',
                                     imagen: '/tecnologias/portafolio/dnsservicios.jpg',
-                                    tags: ['SEO', 'Corporate', 'Next.js'],
+                                    tags: ['SEO', 'Corporate', 'Climatización'],
                                     icon: <Thermometer className="w-5 h-5" />,
                                     color: '#6366F1',
                                     lightColor: 'rgba(99, 102, 241, 0.1)'
@@ -1741,11 +1756,11 @@ export default function MainLayout({ children }: MainLayoutProps) {
                                         </h4>
                                         <p className="text-gray-400 mb-4 text-justify leading-relaxed font-light">
                                             Concanon, importadora y distribuidora mayorista de marcos ópticos, y Ópticas Sabayaty, su cadena de ópticas,
-                                            trabajaban con sistemas antiguos que ya no daban abasto: un ERP en CakePHP para la distribuidora y una
-                                            tienda con panel heredado para las ópticas.
+                                            trabajaban con sistemas antiguos que ya no daban abasto: un ERP heredado para la distribuidora y una
+                                            tienda con panel obsoleto para las ópticas.
                                         </p>
                                         <p className="text-gray-400 mb-8 text-justify leading-relaxed font-light">
-                                            Desarrollé plataformas nuevas en Laravel y React que conviven con los sistemas anteriores sobre los mismos
+                                            Desarrollé plataformas nuevas que conviven con los sistemas anteriores sobre los mismos
                                             datos. Así la migración se hizo por etapas, módulo a módulo, mientras la empresa seguía vendiendo,
                                             facturando y atendiendo.
                                         </p>
@@ -1793,6 +1808,80 @@ export default function MainLayout({ children }: MainLayoutProps) {
                                                 </div>
                                             </div>
                                         </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Tercer caso destacado: Cabañas de Catillo */}
+                        <div className="mb-16">
+                            <div className="bg-[#111111]/80 backdrop-blur-2xl border border-white/10 rounded-[2.5rem] shadow-[0_0_50px_rgba(0,0,0,0.5)] overflow-hidden">
+                                <div className="md:flex">
+                                    <div className="md:w-1/2 bg-gradient-to-br from-[#000100] via-[#064e3b] to-[#10B981] p-10 text-white relative overflow-hidden min-h-[500px] flex flex-col justify-center">
+                                        <div className="absolute inset-0 bg-gradient-to-br from-[#000100]/80 via-[#047857]/30 to-[#10B981]/30"></div>
+                                        <div className="absolute top-16 left-16 w-16 h-16 border border-[#34d399]/30 rounded-full animate-spin" style={{ animationDuration: '18s' }}></div>
+                                        <div className="absolute bottom-20 right-16 w-12 h-12 border border-[#10B981]/40 rotate-45 animate-pulse"></div>
+
+                                        <div className="relative z-10">
+                                            <div className="mb-6">
+                                                <img
+                                                    src="/tecnologias/portafolio/cabanasdecatillo.jpg"
+                                                    alt="Cabañas de Catillo"
+                                                    className="w-full h-48 object-cover rounded-xl shadow-2xl mb-6"
+                                                />
+                                            </div>
+                                            <h3 className="text-4xl font-bold mb-4 text-center">Cabañas de Catillo</h3>
+                                            <p className="text-slate-200 mb-8 text-center text-lg">
+                                                Reservas directas, Channel Manager, SII y Agente IA 24/7
+                                            </p>
+                                            <div className="space-y-4">
+                                                {[
+                                                    'Motor de reservas directas sin comisiones con abono del 50%',
+                                                    'Pagos online con Webpay Plus, Mercado Pago y transferencia',
+                                                    'Sincronización iCal bidireccional cada 15 min con Airbnb y Booking',
+                                                    'WhatsApp Business con Agente IA 24/7, campañas y envío de accesos',
+                                                    'Facturación electrónica SII, recepción diaria y asistente gerencial IA',
+                                                ].map((item) => (
+                                                    <div key={item} className="flex items-center">
+                                                        <div className="w-3 h-3 bg-[#34d399] rounded-full mr-4 shadow-lg shadow-[#34d399]/50 flex-shrink-0"></div>
+                                                        <span className="text-white font-medium">{item}</span>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div className="md:w-1/2 p-10 bg-[#0a0a0a]/50 flex flex-col justify-center">
+                                        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#10B981]/10 border border-[#10B981]/20 mb-4 w-fit">
+                                            <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] animate-pulse"></span>
+                                            <span className="text-xs font-bold text-[#10B981] uppercase tracking-wider">Caso de Éxito Destacado</span>
+                                        </div>
+                                        <h4 className="text-3xl font-bold text-white mb-6">
+                                            Operación Hotelera Automatizada de Punta a Punta
+                                        </h4>
+                                        <p className="text-gray-400 mb-4 text-justify leading-relaxed font-light">
+                                            Cabañas de Catillo necesitaba centralizar su operación turística para captar reservas directas sin pagar comisiones, evitar sobreventas entre canales y automatizar la atención al cliente fuera de horario.
+                                        </p>
+                                        <p className="text-gray-400 mb-8 text-justify leading-relaxed font-light">
+                                            Construí una plataforma completa que une buscador de disponibilidad en tiempo real, cobros online, sincronización automática con Airbnb y Booking.com, facturación ante el SII, un Agente IA en WhatsApp que cotiza con disponibilidad real y un asistente gerencial para consultar finanzas al instante.
+                                        </p>
+                                        <div className="grid grid-cols-2 gap-4 mb-8">
+                                            <div className="bg-[#111]/80 rounded-2xl p-4 text-center border border-[#10B981]/20 hover:border-[#10B981]/50 transition-all duration-300 group backdrop-blur-sm">
+                                                <div className="text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-[#34d399] to-[#10B981] mb-2 group-hover:scale-105 transition-transform">0%</div>
+                                                <div className="text-xs text-gray-400 font-medium">Comisión en reservas directas por la web</div>
+                                            </div>
+                                            <div className="bg-[#111]/80 rounded-2xl p-4 text-center border border-[#34d399]/20 hover:border-[#34d399]/50 transition-all duration-300 group backdrop-blur-sm">
+                                                <div className="text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-[#34d399] to-[#059669] mb-2 group-hover:scale-105 transition-transform">24/7</div>
+                                                <div className="text-xs text-gray-400 font-medium">Atención y cotización automática con IA</div>
+                                            </div>
+                                        </div>
+                                        <Link
+                                            href="/casos/cabanas-de-catillo"
+                                            className="inline-flex items-center gap-2 w-fit px-6 py-3 rounded-xl font-semibold text-sm border transition-all duration-300 hover:scale-[1.02] group/ver"
+                                            style={{ color: '#34d399', borderColor: '#10B98155', backgroundColor: 'rgba(16, 185, 129, 0.08)' }}
+                                        >
+                                            Ver caso completo
+                                            <ArrowRight className="h-4 w-4 group-hover/ver:translate-x-1 transition-transform" />
+                                        </Link>
                                     </div>
                                 </div>
                             </div>
@@ -2156,34 +2245,36 @@ export default function MainLayout({ children }: MainLayoutProps) {
                                 {selectedProject.descripcion}
                             </p>
                             
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8">
-                                <div className="space-y-4">
-                                    <h5 className="font-bold text-gray-900 dark:text-white flex items-center">
-                                        <CheckCircle className="w-5 h-5 text-green-500 mr-2" />
-                                        Características Principales
-                                    </h5>
-                                    <ul className="space-y-2 text-gray-600 dark:text-gray-400">
-                                        <li className="flex items-center text-sm"><span className="w-1.5 h-1.5 bg-[#01D0FF] rounded-full mr-2"></span> Diseño Responsivo de alta fidelidad</li>
-                                        <li className="flex items-center text-sm"><span className="w-1.5 h-1.5 bg-[#01D0FF] rounded-full mr-2"></span> Optimización de rendimiento y SEO</li>
-                                        <li className="flex items-center text-sm"><span className="w-1.5 h-1.5 bg-[#01D0FF] rounded-full mr-2"></span> Panel de administración personalizado</li>
-                                    </ul>
-                                </div>
-                                <div className="space-y-4">
-                                    <h5 className="font-bold text-gray-900 dark:text-white flex items-center">
-                                        <Code className="w-5 h-5 text-blue-500 mr-2" />
-                                        Tecnologías Utilizadas
-                                    </h5>
-                                    <div className="flex flex-wrap gap-2">
-                                        {['React', 'Laravel', 'Tailwind CSS', 'TypeScript'].map(tech => (
-                                            <span key={tech} className="bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 px-3 py-1 rounded-lg text-sm">
-                                                {tech}
-                                            </span>
-                                        ))}
-                                    </div>
-                                </div>
+                            <div className="mb-8 space-y-4">
+                                <h5 className="font-bold text-gray-900 dark:text-white flex items-center">
+                                    <CheckCircle className="w-5 h-5 text-green-500 mr-2" />
+                                    Características Principales
+                                </h5>
+                                <ul className={`grid grid-cols-1 ${(selectedProject.caracteristicas?.length ?? 0) > 3 ? 'sm:grid-cols-2' : ''} gap-x-6 gap-y-2.5 text-gray-600 dark:text-gray-400`}>
+                                    {(selectedProject.caracteristicas ?? [
+                                        'Diseño Responsivo de alta fidelidad',
+                                        'Optimización de rendimiento y SEO',
+                                        'Panel de administración personalizado',
+                                    ]).map((item: string) => (
+                                        <li key={item} className="flex items-start text-sm leading-relaxed">
+                                            <span className="w-1.5 h-1.5 bg-[#01D0FF] rounded-full mr-2.5 mt-2 shrink-0"></span>
+                                            <span>{item}</span>
+                                        </li>
+                                    ))}
+                                </ul>
                             </div>
 
                             <div className="flex flex-col sm:flex-row gap-4">
+                                {selectedProject.casoSlug && (
+                                    <Link
+                                        href={`/casos/${selectedProject.casoSlug}`}
+                                        onClick={() => setIsProjectModalOpen(false)}
+                                        className="flex-1 bg-emerald-500/10 hover:bg-emerald-500/20 border-2 border-emerald-500/30 text-emerald-600 dark:text-emerald-400 font-bold py-4 rounded-2xl text-center transition-all flex items-center justify-center group"
+                                    >
+                                        Ver caso completo
+                                        <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
+                                    </Link>
+                                )}
                                 <a 
                                     href={selectedProject.url} 
                                     target="_blank" 

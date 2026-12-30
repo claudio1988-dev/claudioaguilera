@@ -18,7 +18,6 @@ export type Caso = {
     desafio: string[];
     solucion: { titulo: string; texto: string }[];
     resultados: { cifra: string; texto: string }[];
-    tecnologias: string[];
     testimonio?: {
         nombre: string;
         cargo: string;
@@ -41,13 +40,13 @@ export const CASOS: Caso[] = [
         color: '#a3e635',
         colorSuave: 'rgba(163, 230, 53, 0.1)',
         desafio: [
-            'Concanon importa y distribuye marcos ópticos a ópticas de todo Chile; Ópticas Sabayaty es su cadena de ópticas, con dos sucursales y una tienda en línea. Cada una funcionaba con un sistema antiguo: un ERP en CakePHP para la distribuidora y una tienda con panel heredado para las ópticas.',
+            'Concanon importa y distribuye marcos ópticos a ópticas de todo Chile; Ópticas Sabayaty es su cadena de ópticas, con dos sucursales y una tienda en línea. Cada una funcionaba con un sistema antiguo: un ERP heredado para la distribuidora y una tienda con panel obsoleto para las ópticas.',
             'Los dos sistemas ya no daban abasto: procesos manuales, facturación lenta, catálogo sin filtros útiles y poca información para decidir. Y había una condición que no se podía negociar: la empresa no podía dejar de vender, facturar ni atender mientras se cambiaba el sistema.',
         ],
         solucion: [
             {
                 titulo: 'Migración en paralelo, sin pausa',
-                texto: 'Las plataformas nuevas, en Laravel y React, conviven con los sistemas anteriores sobre los mismos datos. Así se reemplazó módulo a módulo: el equipo pasaba a la pantalla nueva cuando estaba lista, y el resto seguía funcionando como siempre.',
+                texto: 'Las plataformas nuevas conviven con los sistemas anteriores sobre los mismos datos. Así se reemplazó módulo a módulo: el equipo pasaba a la pantalla nueva cuando estaba lista, y el resto seguía funcionando como siempre.',
             },
             {
                 titulo: 'Catálogo B2B para ópticas',
@@ -72,7 +71,6 @@ export const CASOS: Caso[] = [
             { cifra: '0', texto: 'Días de operación detenida por la migración' },
             { cifra: 'SII', texto: 'Facturación electrónica integrada, también en lote' },
         ],
-        tecnologias: ['Laravel', 'React', 'TypeScript', 'Inertia', 'Tailwind CSS', 'MySQL', 'Facturación electrónica SII', 'WhatsApp Cloud API', 'OpenAI', 'Three.js'],
         testimonio: {
             nombre: 'Juan Pablo',
             cargo: 'Gerente · Concanon y Ópticas Sabayaty',
@@ -119,7 +117,6 @@ export const CASOS: Caso[] = [
             { cifra: '80%', texto: 'Reducción en tiempos de reporte' },
             { cifra: '100%', texto: 'Trazabilidad de producción' },
         ],
-        tecnologias: ['Laravel', 'React', 'TypeScript', 'Inertia', 'MySQL', 'Multi-tenant', 'WhatsApp Cloud API', 'Facturación electrónica SII'],
         testimonio: {
             nombre: 'Javiera Fuentes',
             cargo: 'Ascolor · Diseño Publicitario',
@@ -158,7 +155,6 @@ export const CASOS: Caso[] = [
             { cifra: '0', texto: 'Sobreventas entre canales' },
             { cifra: '3', texto: 'Canales de venta sincronizados' },
         ],
-        tecnologias: ['Laravel', 'React', 'iCal', 'MySQL'],
         testimonio: {
             nombre: 'Emilio Araya',
             cargo: 'Malalca Loft · Lodge de Montaña',
@@ -167,6 +163,62 @@ export const CASOS: Caso[] = [
                 'Claudio desarrolló una solución excepcional para Malalca Loft. La implementación del motor iCal y la sincronización con Airbnb y Booking han optimizado totalmente nuestra operación. Ahora gestionamos reservas sin errores de overbooking y con una automatización que antes parecía imposible. Un profesional técnico de primer nivel.',
             ],
         },
+    },
+    {
+        slug: 'cabanas-de-catillo',
+        titulo: 'Cabañas de Catillo',
+        bajada: 'Plataforma todo-en-uno de reservas directas sin comisiones, sincronización con Airbnb y Booking, pagos online, facturación electrónica SII y agente IA 24/7 por WhatsApp.',
+        cliente: 'Cabañas de Catillo',
+        sector: 'Turismo y alojamiento de cabañas',
+        desde: '2025',
+        url: 'https://www.xn--cabaasdecatillo-1qb.cl/',
+        imagenes: ['/tecnologias/portafolio/cabanasdecatillo.jpg'],
+        color: '#10B981',
+        colorSuave: 'rgba(16, 185, 129, 0.1)',
+        desafio: [
+            'En el rubro de cabañas turísticas, depender solo de plataformas externas significa ceder comisiones en cada estadía y arriesgar sobreventas cuando se gestionan reservas a mano entre el sitio web, Airbnb, Booking.com y WhatsApp.',
+            'Además, responder cotizaciones repetitivas de disponibilidad y precios a cualquier hora, controlar abonos del 50%, coordinar recepciones diarias y emitir boletas o facturas ante el SII consumía horas clave de la operación todos los días.',
+        ],
+        solucion: [
+            {
+                titulo: 'Motor de reservas directas sin comisiones',
+                texto: 'Buscador en tiempo real por fechas y cantidad de huéspedes, reserva directa sin registro obligatorio, portal privado del huésped con enlace único, galería administrable y tarjeta digital NFC/QR con descarga directa de contacto.',
+            },
+            {
+                titulo: 'Pagos online multi-pasarela y control de abonos',
+                texto: 'Cobro integrado con Webpay Plus (Transbank), Mercado Pago y reporte de transferencia bancaria. Soporta abono del 50%, seguimiento de pagos parciales y liberación automática cada minuto de reservas impagas.',
+            },
+            {
+                titulo: 'Channel Manager iCal bidireccional',
+                texto: 'Sincronización automática cada 15 minutos con Airbnb y Booking.com, importando bloqueos externos y exportando el calendario de cada cabaña para eliminar el riesgo de sobreventas.',
+            },
+            {
+                titulo: 'Recepción diaria, CRM y tarifas dinámicas',
+                texto: 'Panel de llegadas y salidas con cambio automático de estados Check-in y Check-out, base histórica de huéspedes, precios configurables por temporada o feriados y catálogo de extras como mascota, leña, tinaja o late check-out.',
+            },
+            {
+                titulo: 'WhatsApp Business + Agente IA 24/7',
+                texto: 'Atención automática que consulta disponibilidad real, calcula totales y envía enlaces listos para reservar. Interpreta audios, imágenes y PDF, se pausa al detectar respuesta humana, entrega accesos solo a reservas confirmadas e incluye campañas masivas y métricas.',
+            },
+            {
+                titulo: 'Facturación electrónica SII integrada',
+                texto: 'Emisión directa de boletas, facturas y notas de crédito electrónicas desde cada reserva o en modalidad libre, con búsqueda automática por RUT, anulación y descarga del PDF tributario oficial.',
+            },
+            {
+                titulo: 'Asistente Gerencial IA y finanzas',
+                texto: 'Chat ejecutivo para consultar ingresos, ocupación, saldos por cobrar y gastos en lenguaje natural con datos en tiempo real, acompañado de tablero financiero y control de egresos por categoría.',
+            },
+            {
+                titulo: 'Correos automáticos, SEO y seguridad',
+                texto: 'Editor visual de plantillas de correo, envío diario automático de recordatorios de llegada, gestión SEO con mapa de sitio dinámico y acceso administrativo protegido con autenticación en dos pasos (2FA).',
+            },
+        ],
+        resultados: [
+            { cifra: '0%', texto: 'Comisión en reservas directas desde la web' },
+            { cifra: '24/7', texto: 'Cotización y atención automática con IA en WhatsApp' },
+            { cifra: '0', texto: 'Sobreventas con sincronización cada 15 minutos' },
+            { cifra: 'SII', texto: 'Boletas y facturas electrónicas integradas en la reserva' },
+        ],
     },
 ];
 

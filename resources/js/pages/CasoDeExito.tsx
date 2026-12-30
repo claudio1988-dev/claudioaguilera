@@ -109,16 +109,6 @@ export default function CasoDeExito({ slug }: { slug: string }) {
                     </div>
                 </section>
 
-                {/* Tecnologías */}
-                <section className="grid lg:grid-cols-[220px_1fr] gap-8">
-                    <h2 className="text-2xl font-bold">Tecnologías</h2>
-                    <div className="flex flex-wrap gap-2">
-                        {c.tecnologias.map((t) => (
-                            <span key={t} className="px-4 py-2 rounded-full text-sm font-medium border border-white/10 bg-white/5 text-gray-200">{t}</span>
-                        ))}
-                    </div>
-                </section>
-
                 {/* Testimonio */}
                 {c.testimonio && (
                     <section className="bg-white/5 rounded-[2rem] border border-white/10 p-8 sm:p-12 relative overflow-hidden">
