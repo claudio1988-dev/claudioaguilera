@@ -14,6 +14,7 @@ import {
     Pencil,
     Plus,
     Receipt,
+    Sparkles,
     Trash2,
     Upload,
     Wallet,
@@ -91,6 +92,13 @@ function fechaPago(iso: string | null): string {
     }
 }
 
+function badgeAutor(nombre?: string | null): string {
+    if (!nombre) return 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300';
+    return nombre.toLowerCase().startsWith('mireya')
+        ? 'bg-amber-50 text-amber-800 ring-1 ring-amber-200/80 dark:bg-amber-950/50 dark:text-amber-300 dark:ring-amber-800/50'
+        : 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200/80 dark:bg-emerald-950/50 dark:text-emerald-300 dark:ring-emerald-800/50';
+}
+
 export default function FiadosIndex({
     usuario,
     pendientes = [],
@@ -105,7 +113,7 @@ export default function FiadosIndex({
     totalPagadoHistorico: number;
 }) {
     const { flash } = usePage().props as any;
-    const inputDetalle = useRef<HTMLInputElement | null>(null);
+    const inputPrecio = useRef<HTMLInputElement | null>(null);
 
     const formNuevo = useForm({
         detalle: '',
@@ -174,7 +182,7 @@ export default function FiadosIndex({
             preserveScroll: true,
             onSuccess: () => {
                 formNuevo.reset();
-                window.setTimeout(() => inputDetalle.current?.focus(), 30);
+                window.setTimeout(() => inputPrecio.current?.focus(), 30);
             },
         });
     };
@@ -221,7 +229,10 @@ export default function FiadosIndex({
         if (pendientes.length === 0) return;
         const lineas = [
             'Cuenta Minimarket · N° 34:',
-            ...pendientes.slice().reverse().map((i) => `• ${i.detalle}: ${clp(i.precio)}`),
+            ...pendientes
+                .slice()
+                .reverse()
+                .map((i) => `• ${i.detalle}: ${clp(i.precio)}`),
             `Total: ${clp(saldoActual)}`,
         ].join('\n');
 
@@ -236,37 +247,56 @@ export default function FiadosIndex({
 
     const alDia = saldoActual === 0;
     const fechaMasAntigua = pendientes.length > 0 ? pendientes[pendientes.length - 1].created_at : null;
+    const ultimaCompra = pendientes.length > 0 ? pendientes[0] : null;
+    const inicialUsuario = (usuario.nombre || 'C').slice(0, 1).toUpperCase();
 
     return (
-        <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+        <div
+            className="relative min-h-screen bg-[#faf8f3] bg-cover bg-fixed bg-center text-slate-900 dark:bg-slate-950 dark:text-slate-100"
+            style={{ backgroundImage: 'url(/images/fiados/page-bg.jpg)' }}
+        >
+            {/* En modo oscuro atenúa el fondo claro */}
+            <div className="pointer-events-none fixed inset-0 bg-transparent dark:bg-slate-950/92" />
+
             <Head title="Cuenta N° 34 · Fiados Minimarket" />
 
-            {/* Barra superior minimalista */}
-            <header className="sticky top-0 z-20 border-b border-slate-200/80 bg-white/90 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/90">
+            {/* Barra superior frosted-glass con emblema N° 34 */}
+            <header className="sticky top-0 z-20 border-b border-emerald-950/[0.07] bg-white/80 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/85">
                 <div className="mx-auto flex max-w-2xl items-center justify-between px-4 py-3">
-                    <div className="flex items-center gap-2.5">
-                        <div className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm">
-                            <span className="text-base font-extrabold tracking-tight">34</span>
+                    <div className="flex items-center gap-3">
+                        <div className="h-10 w-10 overflow-hidden rounded-xl shadow-sm ring-1 ring-amber-400/40">
+                            <img
+                                src="/images/fiados/logo-34.jpg"
+                                alt="Logo Cuenta N° 34"
+                                className="h-full w-full object-cover"
+                            />
                         </div>
                         <div>
-                            <h1 className="flex items-center gap-1.5 text-base font-bold leading-tight text-slate-900 dark:text-white">
+                            <h1 className="flex items-center gap-2 text-base font-bold leading-tight tracking-tight text-slate-900 dark:text-white">
                                 Cuenta Minimarket
-                                <span className="rounded-md bg-emerald-100 px-1.5 py-0.5 text-[11px] font-extrabold text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300">
+                                <span className="rounded-full bg-emerald-900 px-2 py-0.5 text-[10px] font-bold tracking-wide text-amber-200 shadow-xs">
                                     N° 34
                                 </span>
                             </h1>
-                            <p className="text-[11px] text-slate-500">Fiados · Claudio y Mireya</p>
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                                Libreta compartida · Claudio & Mireya
+                            </p>
                         </div>
                     </div>
 
                     <div className="flex items-center gap-2">
-                        <span className="hidden rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700 sm:inline-block dark:bg-slate-800 dark:text-slate-200">
-                            {usuario.nombre}
-                        </span>
+                        <div className="hidden items-center gap-1.5 rounded-full bg-emerald-950/[0.04] py-1 pl-1 pr-2.5 ring-1 ring-emerald-950/[0.07] sm:inline-flex dark:bg-slate-800 dark:ring-slate-700">
+                            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-800 text-[10px] font-bold text-amber-200">
+                                {inicialUsuario}
+                            </span>
+                            <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                                {usuario.nombre}
+                            </span>
+                        </div>
                         <button
                             type="button"
                             onClick={() => router.post('/fiados/logout')}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 dark:border-slate-800 dark:text-slate-300 dark:hover:bg-slate-800"
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200/90 bg-white/80 px-3 py-1.5 text-xs font-semibold text-slate-600 shadow-2xs transition hover:bg-slate-100 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
                             title="Cerrar sesión"
                         >
                             <LogOut className="h-3.5 w-3.5" /> Salir
@@ -275,100 +305,130 @@ export default function FiadosIndex({
                 </div>
             </header>
 
-            <main className="mx-auto max-w-2xl space-y-5 px-4 py-5 pb-16">
+            <main className="relative z-10 mx-auto max-w-2xl space-y-5 px-4 py-6 pb-20">
                 {flash?.mensaje && (
-                    <div className="flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-200">
-                        <CheckCircle2 className="h-4 w-4 shrink-0" />
+                    <div className="flex items-center gap-2.5 rounded-2xl border border-emerald-200/90 bg-emerald-50/95 px-4 py-3 text-sm font-medium text-emerald-950 shadow-sm backdrop-blur-md dark:border-emerald-900/60 dark:bg-emerald-950/60 dark:text-emerald-200">
+                        <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
                         <span>{flash.mensaje}</span>
                     </div>
                 )}
 
                 {flash?.error && (
-                    <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-900 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-200">
+                    <div className="rounded-2xl border border-rose-200 bg-rose-50/95 px-4 py-3 text-sm font-medium text-rose-900 shadow-sm backdrop-blur-md dark:border-rose-900/60 dark:bg-rose-950/60 dark:text-rose-200">
                         {flash.error}
                     </div>
                 )}
 
-                {/* Tarjeta principal de saldo actual */}
-                <section
-                    className={`rounded-3xl border p-6 shadow-sm transition ${
-                        alDia
-                            ? 'border-emerald-200 bg-gradient-to-br from-emerald-50 via-white to-white dark:border-emerald-900/50 dark:from-emerald-950/30 dark:via-slate-900 dark:to-slate-900'
-                            : 'border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900'
-                    }`}
-                >
-                    <div className="flex flex-wrap items-start justify-between gap-4">
-                        <div>
-                            <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                                Saldo acumulado por pagar
-                            </p>
-                            <p
-                                className={`mt-1 text-4xl font-extrabold tracking-tight sm:text-5xl ${
-                                    alDia
-                                        ? 'text-emerald-600 dark:text-emerald-400'
-                                        : 'text-slate-900 dark:text-white'
-                                }`}
-                            >
-                                {clp(saldoActual)}
-                            </p>
-                            <p className="mt-1.5 text-xs text-slate-500">
-                                {alDia
-                                    ? 'Estás al día. Agrega una compra abajo para empezar una nueva cuenta.'
-                                    : `${pendientes.length} ${pendientes.length === 1 ? 'compra anotada' : 'compras anotadas'}${
-                                          fechaMasAntigua ? ` · desde ${fechaHumana(fechaMasAntigua)}` : ''
-                                      }`}
-                            </p>
-                        </div>
+                {/* Tarjeta Hero estilo Fintech Emerald Metal con fondo generado */}
+                <section className="overflow-hidden rounded-[28px] shadow-[0_24px_55px_-20px_rgba(2,44,34,0.48)] ring-1 ring-emerald-950/20">
+                    <div
+                        className="relative bg-[#032b22] bg-cover bg-center p-6 text-white sm:p-7"
+                        style={{ backgroundImage: 'url(/images/fiados/card-bg.jpg)' }}
+                    >
+                        {/* Degradado sutil para garantizar contraste perfecto sobre la izquierda */}
+                        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#02221b]/80 via-[#02221b]/45 to-transparent" />
 
-                        {!alDia && (
-                            <div className="flex flex-wrap items-center gap-2">
-                                <button
-                                    type="button"
-                                    onClick={copiarResumen}
-                                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-                                    title="Copiar detalle para WhatsApp"
-                                >
-                                    {copiado ? (
-                                        <>
-                                            <Check className="h-3.5 w-3.5 text-emerald-600" /> Copiado
-                                        </>
-                                    ) : (
-                                        <>
-                                            <Copy className="h-3.5 w-3.5" /> Copiar
-                                        </>
-                                    )}
-                                </button>
-                                {!confirmandoPago && (
+                        <div className="relative z-10">
+                            {/* Fila superior */}
+                            <div className="flex items-center justify-between gap-3">
+                                <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold tracking-wider text-amber-200 ring-1 ring-amber-300/25 backdrop-blur-md">
+                                    <span className={`h-2 w-2 rounded-full ${alDia ? 'bg-emerald-400' : 'bg-amber-300'}`} />
+                                    {alDia ? 'CUENTA AL DÍA · N° 34' : 'SALDO ACUMULADO · N° 34'}
+                                </div>
+
+                                {!alDia && (
+                                    <button
+                                        type="button"
+                                        onClick={copiarResumen}
+                                        className="inline-flex items-center gap-1.5 rounded-xl bg-white/12 px-3 py-1.5 text-xs font-semibold text-white ring-1 ring-white/20 backdrop-blur-md transition hover:bg-white/20"
+                                        title="Copiar resumen para WhatsApp"
+                                    >
+                                        {copiado ? (
+                                            <>
+                                                <Check className="h-3.5 w-3.5 text-amber-300" /> Copiado
+                                            </>
+                                        ) : (
+                                            <>
+                                                <Copy className="h-3.5 w-3.5" /> Copiar
+                                            </>
+                                        )}
+                                    </button>
+                                )}
+                            </div>
+
+                            {/* Monto principal */}
+                            <div className="mt-5 flex flex-wrap items-end justify-between gap-5">
+                                <div>
+                                    <p className="font-mono text-5xl font-extrabold tracking-tight text-white tabular-nums sm:text-[3.5rem]">
+                                        {clp(saldoActual)}
+                                    </p>
+                                    <p className="mt-2 text-xs text-emerald-100/80">
+                                        {alDia
+                                            ? 'Saldo en $0. Anota una nueva compra abajo cuando pidas en el minimarket.'
+                                            : `${pendientes.length} ${pendientes.length === 1 ? 'compra pendiente' : 'compras pendientes'}${
+                                                  fechaMasAntigua ? ` · desde ${fechaHumana(fechaMasAntigua)}` : ''
+                                              }`}
+                                    </p>
+                                </div>
+
+                                {!alDia && !confirmandoPago && (
                                     <button
                                         type="button"
                                         onClick={() => setConfirmandoPago(true)}
-                                        className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700"
+                                        className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-amber-300 via-amber-300 to-amber-400 px-5 py-3 text-sm font-bold text-emerald-950 shadow-lg shadow-black/25 transition hover:from-amber-200 hover:to-amber-300 active:scale-[0.98]"
                                     >
                                         <Wallet className="h-4 w-4" />
                                         Pagar y dejar en $0
                                     </button>
                                 )}
                             </div>
-                        )}
+
+                            {/* Barra inferior de mini-métricas dentro de la tarjeta */}
+                            <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-1.5 border-t border-white/12 pt-3.5 text-[11px] text-emerald-100/70">
+                                {ultimaCompra && (
+                                    <span>
+                                        Última anotación:{' '}
+                                        <strong className="font-mono text-white">{clp(ultimaCompra.precio)}</strong>
+                                    </span>
+                                )}
+                                <span>
+                                    Total pagado histórico:{' '}
+                                    <strong className="font-mono text-amber-200">{clp(totalPagadoHistorico)}</strong>
+                                </span>
+                            </div>
+                        </div>
                     </div>
 
-                    {/* Confirmación inline de pago con foto opcional de comprobante */}
+                    {/* Panel desplegable de confirmación de pago + foto de comprobante */}
                     {confirmandoPago && !alDia && (
                         <form
                             onSubmit={confirmarPagoCuenta}
-                            className="mt-4 space-y-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 dark:border-emerald-900/60 dark:bg-emerald-950/30"
+                            className="space-y-3.5 border-t border-emerald-900/15 bg-white/95 p-5 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900"
                         >
-                            <div>
-                                <p className="text-sm font-semibold text-emerald-950 dark:text-emerald-200">
-                                    ¿Confirmas el pago de {clp(saldoActual)}?
-                                </p>
-                                <p className="mt-0.5 text-xs text-emerald-800/80 dark:text-emerald-300/80">
-                                    Las {pendientes.length} compras pasarán al historial y tu saldo quedará en $0.
-                                </p>
+                            <div className="flex items-start justify-between gap-2">
+                                <div>
+                                    <p className="text-sm font-bold text-emerald-950 dark:text-emerald-200">
+                                        Saldar cuenta de {clp(saldoActual)}
+                                    </p>
+                                    <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                                        Las {pendientes.length} compras pasarán al historial y tu saldo volverá a $0.
+                                    </p>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        seleccionarComprobantePago(null);
+                                        setConfirmandoPago(false);
+                                    }}
+                                    className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800"
+                                    aria-label="Cerrar"
+                                >
+                                    <X className="h-4 w-4" />
+                                </button>
                             </div>
 
-                            {/* Foto opcional del comprobante (boleta, voucher o pantallazo de transferencia) */}
-                            <div className="rounded-xl border border-dashed border-emerald-300 bg-white/80 p-3 dark:border-emerald-800 dark:bg-slate-900/60">
+                            {/* Foto opcional del comprobante */}
+                            <div className="rounded-2xl border border-dashed border-emerald-300/90 bg-emerald-50/50 p-3.5 dark:border-emerald-800 dark:bg-emerald-950/25">
                                 <input
                                     ref={inputCamaraPago}
                                     type="file"
@@ -390,10 +450,10 @@ export default function FiadosIndex({
                                         <img
                                             src={previewComprobante}
                                             alt="Vista previa comprobante"
-                                            className="h-16 w-16 rounded-lg border border-slate-200 object-cover dark:border-slate-700"
+                                            className="h-16 w-16 rounded-xl border border-emerald-200 object-cover shadow-xs dark:border-emerald-800"
                                         />
                                         <div className="min-w-0 flex-1">
-                                            <p className="truncate text-xs font-semibold text-emerald-900 dark:text-emerald-200">
+                                            <p className="truncate text-xs font-bold text-emerald-900 dark:text-emerald-200">
                                                 Comprobante listo para guardar
                                             </p>
                                             <p className="text-[11px] text-slate-500">
@@ -403,29 +463,34 @@ export default function FiadosIndex({
                                         <button
                                             type="button"
                                             onClick={() => seleccionarComprobantePago(null)}
-                                            className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-rose-600 dark:hover:bg-slate-800"
+                                            className="rounded-lg p-1.5 text-slate-400 hover:bg-white hover:text-rose-600 dark:hover:bg-slate-800"
                                             title="Quitar foto"
                                         >
                                             <X className="h-4 w-4" />
                                         </button>
                                     </div>
                                 ) : (
-                                    <div className="flex flex-wrap items-center justify-between gap-2">
-                                        <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
-                                            Comprobante de pago (opcional)
-                                        </span>
+                                    <div className="flex flex-wrap items-center justify-between gap-2.5">
+                                        <div>
+                                            <p className="text-xs font-semibold text-emerald-950 dark:text-emerald-200">
+                                                Foto del comprobante (opcional)
+                                            </p>
+                                            <p className="text-[11px] text-slate-500">
+                                                Boleta, cuaderno o pantallazo de transferencia
+                                            </p>
+                                        </div>
                                         <div className="flex flex-wrap gap-1.5">
                                             <button
                                                 type="button"
                                                 onClick={() => inputCamaraPago.current?.click()}
-                                                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
+                                                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-800 px-3 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-emerald-900"
                                             >
                                                 <Camera className="h-3.5 w-3.5" /> Sacar foto
                                             </button>
                                             <button
                                                 type="button"
                                                 onClick={() => inputArchivoPago.current?.click()}
-                                                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                                                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
                                             >
                                                 <Upload className="h-3.5 w-3.5" /> Subir imagen
                                             </button>
@@ -443,52 +508,46 @@ export default function FiadosIndex({
                                     value={formPago.data.nota}
                                     onChange={(e) => formPago.setData('nota', e.target.value)}
                                     placeholder="Nota opcional (ej: Transferencia, Efectivo...)"
-                                    className="flex-1 rounded-xl border border-emerald-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 dark:border-emerald-800 dark:bg-slate-900 dark:text-white"
+                                    className="flex-1 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-900 transition focus:border-emerald-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                                 />
-                                <div className="flex gap-2">
-                                    <button
-                                        type="submit"
-                                        disabled={formPago.processing}
-                                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50 sm:flex-none"
-                                    >
-                                        {formPago.processing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
-                                        Confirmar pago
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            seleccionarComprobantePago(null);
-                                            setConfirmandoPago(false);
-                                        }}
-                                        className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
-                                    >
-                                        Cancelar
-                                    </button>
-                                </div>
+                                <button
+                                    type="submit"
+                                    disabled={formPago.processing}
+                                    className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-800 disabled:opacity-50"
+                                >
+                                    {formPago.processing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+                                    Confirmar pago
+                                </button>
                             </div>
                         </form>
                     )}
                 </section>
 
-                {/* Formulario ultra rápido: SOLO Detalle + Precio */}
+                {/* Formulario rápido de carga (1 fila en escritorio, ergonómico en móvil) */}
                 <form
                     onSubmit={agregarItem}
-                    className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 dark:border-slate-800 dark:bg-slate-900"
+                    className="rounded-3xl bg-white/88 p-5 shadow-[0_10px_35px_-12px_rgba(2,44,34,0.1)] ring-1 ring-emerald-950/[0.07] backdrop-blur-xl dark:bg-slate-900/90 dark:ring-white/10"
                 >
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr,160px,auto]">
+                    <div className="mb-3 flex items-center justify-between">
+                        <h2 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-900/80 dark:text-emerald-300">
+                            <Sparkles className="h-3.5 w-3.5 text-amber-500" />
+                            Anotar nueva compra
+                        </h2>
+                        <span className="text-[11px] text-slate-400">Solo el precio es obligatorio</span>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_165px_auto]">
                         <div>
                             <label htmlFor="fiado-detalle" className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300">
                                 Detalle <span className="font-normal text-slate-400">(opcional)</span>
                             </label>
                             <input
-                                ref={inputDetalle}
                                 id="fiado-detalle"
                                 type="text"
-                                autoFocus
                                 value={formNuevo.data.detalle}
                                 onChange={(e) => formNuevo.setData('detalle', e.target.value)}
-                                placeholder="Ej: Pan, leche y huevos (opcional)"
-                                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                                placeholder="Ej: Pan, leche, bebida..."
+                                className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-emerald-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                             />
                             {formNuevo.errors.detalle && (
                                 <p className="mt-1 text-xs text-rose-600">{formNuevo.errors.detalle}</p>
@@ -500,10 +559,11 @@ export default function FiadosIndex({
                                 Precio
                             </label>
                             <div className="relative">
-                                <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-400">
+                                <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-emerald-700/70 dark:text-emerald-400">
                                     $
                                 </span>
                                 <input
+                                    ref={inputPrecio}
                                     id="fiado-precio"
                                     type="text"
                                     inputMode="numeric"
@@ -511,7 +571,7 @@ export default function FiadosIndex({
                                     value={formNuevo.data.precio}
                                     onChange={(e) => formNuevo.setData('precio', formatearInputPrecio(e.target.value))}
                                     placeholder="2.500"
-                                    className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-7 pr-3 text-right font-mono text-sm font-semibold text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                                    className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2.5 pl-8 pr-3.5 text-right font-mono text-sm font-bold text-slate-900 tabular-nums placeholder:font-normal placeholder:text-slate-400 transition focus:border-emerald-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                                 />
                             </div>
                             {formNuevo.errors.precio && (
@@ -523,7 +583,7 @@ export default function FiadosIndex({
                             <button
                                 type="submit"
                                 disabled={formNuevo.processing || !formNuevo.data.precio.trim()}
-                                className="inline-flex h-[42px] w-full items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-black disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto dark:bg-emerald-600 dark:hover:bg-emerald-500"
+                                className="inline-flex h-[42px] w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-800 to-emerald-700 px-5 text-sm font-bold text-white shadow-md shadow-emerald-950/15 transition hover:from-emerald-900 hover:to-emerald-800 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto"
                             >
                                 {formNuevo.processing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
                                 Agregar
@@ -533,42 +593,50 @@ export default function FiadosIndex({
                 </form>
 
                 {/* Listado de la cuenta actual */}
-                <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-                    <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5 dark:border-slate-800">
+                <section className="overflow-hidden rounded-3xl bg-white/88 shadow-[0_10px_35px_-12px_rgba(2,44,34,0.1)] ring-1 ring-emerald-950/[0.07] backdrop-blur-xl dark:bg-slate-900/90 dark:ring-white/10">
+                    <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 dark:border-slate-800">
                         <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
-                            <Receipt className="h-4 w-4 text-emerald-600" />
+                            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                                <Receipt className="h-4 w-4" />
+                            </span>
                             Cuenta abierta
                         </h2>
-                        <span className="text-xs font-semibold text-slate-500">
-                            {pendientes.length} {pendientes.length === 1 ? 'ítem' : 'ítems'}
+                        <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                            {pendientes.length} {pendientes.length === 1 ? 'compra' : 'compras'}
                         </span>
                     </div>
 
                     {pendientes.length === 0 ? (
-                        <div className="px-6 py-10 text-center">
-                            <CheckCircle2 className="mx-auto h-9 w-9 text-emerald-400" />
-                            <p className="mt-2 text-sm font-semibold text-slate-700 dark:text-slate-300">
-                                Cuenta en $0
+                        <div className="px-6 py-12 text-center">
+                            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-200/70 dark:bg-emerald-950/40 dark:text-emerald-400">
+                                <CheckCircle2 className="h-6 w-6" />
+                            </div>
+                            <p className="mt-3 text-sm font-bold text-slate-800 dark:text-slate-200">
+                                Cuenta N° 34 en $0
                             </p>
                             <p className="mt-0.5 text-xs text-slate-500">
-                                No tienes compras pendientes por pagar.
+                                No tienes compras pendientes por pagar en el minimarket.
                             </p>
                         </div>
                     ) : (
                         <>
-                            <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+                            <ul className="divide-y divide-slate-100/90 dark:divide-slate-800">
                                 {pendientes.map((item) => {
                                     const estaEditando = editandoId === item.id;
 
                                     return (
-                                        <li key={item.id} className="px-5 py-3.5 transition hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                                        <li
+                                            key={item.id}
+                                            className="px-5 py-3.5 transition hover:bg-emerald-50/35 dark:hover:bg-slate-800/40"
+                                        >
                                             {estaEditando ? (
                                                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                                                     <input
                                                         type="text"
                                                         value={editDetalle}
                                                         onChange={(e) => setEditDetalle(e.target.value)}
-                                                        className="flex-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-950"
+                                                        placeholder="Detalle (opcional)"
+                                                        className="flex-1 rounded-xl border border-slate-300 px-3 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-950"
                                                     />
                                                     <div className="flex items-center gap-2">
                                                         <div className="relative w-28">
@@ -580,14 +648,14 @@ export default function FiadosIndex({
                                                                 inputMode="numeric"
                                                                 value={editPrecio}
                                                                 onChange={(e) => setEditPrecio(formatearInputPrecio(e.target.value))}
-                                                                className="w-full rounded-lg border border-slate-300 py-1.5 pl-6 pr-2 text-right font-mono text-sm font-semibold dark:border-slate-700 dark:bg-slate-950"
+                                                                className="w-full rounded-xl border border-slate-300 py-1.5 pl-6 pr-2.5 text-right font-mono text-sm font-bold tabular-nums dark:border-slate-700 dark:bg-slate-950"
                                                             />
                                                         </div>
                                                         <button
                                                             type="button"
                                                             disabled={guardandoEdit}
                                                             onClick={() => guardarEdicion(item)}
-                                                            className="rounded-lg bg-emerald-600 p-1.5 text-white hover:bg-emerald-700 disabled:opacity-50"
+                                                            className="rounded-xl bg-emerald-700 p-2 text-white hover:bg-emerald-800 disabled:opacity-50"
                                                             title="Guardar"
                                                         >
                                                             {guardandoEdit ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
@@ -595,7 +663,7 @@ export default function FiadosIndex({
                                                         <button
                                                             type="button"
                                                             onClick={() => setEditandoId(null)}
-                                                            className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
+                                                            className="rounded-xl border border-slate-200 p-2 text-slate-500 hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-800"
                                                             title="Cancelar"
                                                         >
                                                             <X className="h-4 w-4" />
@@ -605,22 +673,28 @@ export default function FiadosIndex({
                                             ) : (
                                                 <div className="flex items-center justify-between gap-3">
                                                     <div className="min-w-0">
-                                                        <p className="truncate text-sm font-medium text-slate-900 dark:text-slate-100">
+                                                        <p className="truncate text-sm font-semibold text-slate-800 dark:text-slate-100">
                                                             {item.detalle}
                                                         </p>
-                                                        <p className="text-[11px] text-slate-400">
-                                                            {fechaHumana(item.created_at)}
-                                                            {item.registrado_por ? ` · ${item.registrado_por}` : ''}
-                                                        </p>
+                                                        <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-400">
+                                                            <span>{fechaHumana(item.created_at)}</span>
+                                                            {item.registrado_por && (
+                                                                <span
+                                                                    className={`rounded-full px-1.5 py-0.2 text-[10px] font-semibold ${badgeAutor(item.registrado_por)}`}
+                                                                >
+                                                                    {item.registrado_por}
+                                                                </span>
+                                                            )}
+                                                        </div>
                                                     </div>
-                                                    <div className="flex shrink-0 items-center gap-2">
-                                                        <span className="font-mono text-sm font-bold text-slate-900 dark:text-white">
+                                                    <div className="flex shrink-0 items-center gap-1.5">
+                                                        <span className="mr-1 font-mono text-base font-bold text-slate-900 tabular-nums dark:text-white">
                                                             {clp(item.precio)}
                                                         </span>
                                                         <button
                                                             type="button"
                                                             onClick={() => iniciarEdicion(item)}
-                                                            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                                                            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-emerald-700 dark:hover:bg-slate-800 dark:hover:text-emerald-300"
                                                             title="Editar"
                                                             aria-label={`Editar ${item.detalle}`}
                                                         >
@@ -642,9 +716,11 @@ export default function FiadosIndex({
                                     );
                                 })}
                             </ul>
-                            <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50/80 px-5 py-3 dark:border-slate-800 dark:bg-slate-950/50">
-                                <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Total acumulado</span>
-                                <span className="font-mono text-base font-extrabold text-slate-900 dark:text-white">
+                            <div className="flex items-center justify-between border-t border-emerald-950/10 bg-emerald-950/[0.03] px-5 py-3.5 dark:border-slate-800 dark:bg-slate-950/50">
+                                <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                                    Total acumulado
+                                </span>
+                                <span className="font-mono text-lg font-extrabold text-emerald-900 tabular-nums dark:text-emerald-300">
                                     {clp(saldoActual)}
                                 </span>
                             </div>
@@ -654,18 +730,20 @@ export default function FiadosIndex({
 
                 {/* Historial de pagos anteriores */}
                 {pagos.length > 0 && (
-                    <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-                        <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5 dark:border-slate-800">
-                            <h2 className="flex items-center gap-2 text-sm font-bold text-slate-700 dark:text-slate-200">
-                                <History className="h-4 w-4 text-slate-400" />
-                                Pagos anteriores
+                    <section className="overflow-hidden rounded-3xl bg-white/88 shadow-[0_10px_35px_-12px_rgba(2,44,34,0.1)] ring-1 ring-emerald-950/[0.07] backdrop-blur-xl dark:bg-slate-900/90 dark:ring-white/10">
+                        <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4 dark:border-slate-800">
+                            <h2 className="flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-slate-100">
+                                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                                    <History className="h-4 w-4" />
+                                </span>
+                                Histórico de pagos
                             </h2>
-                            <span className="text-[11px] text-slate-400">
-                                Histórico: {clp(totalPagadoHistorico)}
+                            <span className="text-xs font-semibold text-slate-500">
+                                {pagos.length} {pagos.length === 1 ? 'pago' : 'pagos'}
                             </span>
                         </div>
 
-                        <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                        <div className="divide-y divide-slate-100/90 dark:divide-slate-800">
                             {pagos.map((pago) => {
                                 const abierto = pagoExpandido === pago.id;
                                 return (
@@ -673,7 +751,7 @@ export default function FiadosIndex({
                                         <button
                                             type="button"
                                             onClick={() => setPagoExpandido(abierto ? null : pago.id)}
-                                            className="flex w-full items-center justify-between gap-3 px-5 py-3.5 text-left transition hover:bg-slate-50/70 dark:hover:bg-slate-800/40"
+                                            className="flex w-full items-center justify-between gap-3 px-5 py-3.5 text-left transition hover:bg-emerald-50/35 dark:hover:bg-slate-800/40"
                                         >
                                             <div className="min-w-0">
                                                 <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
@@ -688,13 +766,13 @@ export default function FiadosIndex({
                                             <div className="flex shrink-0 items-center gap-2">
                                                 {pago.comprobante_url && (
                                                     <span
-                                                        className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-sky-700 dark:bg-sky-950/50 dark:text-sky-300"
+                                                        className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800 ring-1 ring-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:ring-amber-800/60"
                                                         title="Tiene foto de comprobante"
                                                     >
                                                         <ImageIcon className="h-3 w-3" /> Foto
                                                     </span>
                                                 )}
-                                                <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 font-mono text-xs font-bold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                                                <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 font-mono text-xs font-bold text-emerald-900 tabular-nums dark:bg-emerald-950/60 dark:text-emerald-300">
                                                     {clp(pago.total)}
                                                 </span>
                                                 {abierto ? (
@@ -706,11 +784,11 @@ export default function FiadosIndex({
                                         </button>
 
                                         {abierto && (
-                                            <div className="border-t border-slate-100 bg-slate-50/70 px-5 py-3 text-xs dark:border-slate-800 dark:bg-slate-950/40">
+                                            <div className="border-t border-slate-100 bg-slate-50/75 px-5 py-3.5 text-xs dark:border-slate-800 dark:bg-slate-950/50">
                                                 {/* Comprobante de pago adjunto o botones para tomar/subir foto */}
-                                                <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white p-2.5 dark:border-slate-800 dark:bg-slate-900">
+                                                <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200/80 bg-white p-3 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
                                                     {pago.comprobante_url ? (
-                                                        <div className="flex items-center gap-2.5">
+                                                        <div className="flex items-center gap-3">
                                                             <button
                                                                 type="button"
                                                                 onClick={() =>
@@ -719,7 +797,7 @@ export default function FiadosIndex({
                                                                         titulo: `Comprobante · ${fechaPago(pago.pagado_at)} (${clp(pago.total)})`,
                                                                     })
                                                                 }
-                                                                className="group relative h-12 w-12 overflow-hidden rounded-lg border border-slate-200 dark:border-slate-700"
+                                                                className="h-12 w-12 overflow-hidden rounded-xl border border-emerald-200 shadow-2xs dark:border-slate-700"
                                                                 title="Ver comprobante en grande"
                                                             >
                                                                 <img
@@ -737,7 +815,7 @@ export default function FiadosIndex({
                                                                             titulo: `Comprobante · ${fechaPago(pago.pagado_at)} (${clp(pago.total)})`,
                                                                         })
                                                                     }
-                                                                    className="font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
+                                                                    className="font-bold text-emerald-800 hover:underline dark:text-emerald-400"
                                                                 >
                                                                     Ver comprobante
                                                                 </button>
@@ -749,7 +827,7 @@ export default function FiadosIndex({
                                                     )}
 
                                                     <div className="flex flex-wrap items-center gap-1.5">
-                                                        <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-emerald-700">
+                                                        <label className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-emerald-800 px-3 py-1.5 text-[11px] font-semibold text-white transition hover:bg-emerald-900">
                                                             {subiendoPagoId === pago.id ? (
                                                                 <Loader2 className="h-3 w-3 animate-spin" />
                                                             ) : (
@@ -765,7 +843,7 @@ export default function FiadosIndex({
                                                                 onChange={(e) => subirComprobanteHistorial(pago.id, e.target.files?.[0] ?? null)}
                                                             />
                                                         </label>
-                                                        <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+                                                        <label className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
                                                             <Upload className="h-3 w-3" /> Subir
                                                             <input
                                                                 type="file"
@@ -779,11 +857,11 @@ export default function FiadosIndex({
                                                 </div>
 
                                                 {pago.items.length > 0 && (
-                                                    <ul>
+                                                    <ul className="divide-y divide-slate-200/60 dark:divide-slate-800/80">
                                                         {pago.items.map((it) => (
                                                             <li
                                                                 key={it.id}
-                                                                className="flex items-center justify-between gap-2 py-1 text-slate-600 dark:text-slate-300"
+                                                                className="flex items-center justify-between gap-2 py-1.5 text-slate-600 dark:text-slate-300"
                                                             >
                                                                 <span className="truncate">
                                                                     {it.detalle}
@@ -792,7 +870,9 @@ export default function FiadosIndex({
                                                                         {it.registrado_por ? ` · ${it.registrado_por}` : ''})
                                                                     </span>
                                                                 </span>
-                                                                <span className="shrink-0 font-mono font-semibold">{clp(it.precio)}</span>
+                                                                <span className="shrink-0 font-mono font-semibold tabular-nums">
+                                                                    {clp(it.precio)}
+                                                                </span>
                                                             </li>
                                                         ))}
                                                     </ul>
@@ -817,7 +897,7 @@ export default function FiadosIndex({
                     aria-label={comprobanteModal.titulo}
                 >
                     <div
-                        className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-slate-900 shadow-2xl ring-1 ring-white/10"
+                        className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl bg-slate-900 shadow-2xl ring-1 ring-white/15"
                         onClick={(e) => e.stopPropagation()}
                     >
                         <div className="flex items-center justify-between gap-2 border-b border-slate-800 px-4 py-3 text-white">
@@ -825,15 +905,15 @@ export default function FiadosIndex({
                             <div className="flex items-center gap-1.5">
                                 <a
                                     href={comprobanteModal.url}
-                                    download="comprobante-pago.jpg"
-                                    className="inline-flex items-center gap-1 rounded-lg bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-700"
+                                    download="comprobante-pago-cuenta-34.jpg"
+                                    className="inline-flex items-center gap-1 rounded-xl bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-600"
                                 >
                                     <Download className="h-3.5 w-3.5" /> Descargar
                                 </a>
                                 <button
                                     type="button"
                                     onClick={() => setComprobanteModal(null)}
-                                    className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+                                    className="rounded-xl p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
                                     aria-label="Cerrar"
                                 >
                                     <X className="h-5 w-5" />
@@ -844,7 +924,7 @@ export default function FiadosIndex({
                             <img
                                 src={comprobanteModal.url}
                                 alt={comprobanteModal.titulo}
-                                className="max-h-[76vh] w-auto rounded-lg object-contain"
+                                className="max-h-[76vh] w-auto rounded-xl object-contain"
                             />
                         </div>
                     </div>
