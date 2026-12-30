@@ -384,7 +384,7 @@ export default function FiadosIndex({
 
     return (
         <div
-            className="relative min-h-screen bg-[#faf8f3] bg-cover bg-fixed bg-center text-slate-900 dark:bg-slate-950 dark:text-slate-100"
+            className="relative min-h-screen overflow-x-hidden bg-[#faf8f3] bg-cover bg-fixed bg-center text-slate-900 dark:bg-slate-950 dark:text-slate-100"
             style={{ backgroundImage: 'url(/images/fiados/page-bg.jpg)' }}
         >
             {/* En modo oscuro atenúa el fondo claro */}
@@ -392,28 +392,25 @@ export default function FiadosIndex({
 
             <Head title="Cuenta N° 34 · Fiados Minimarket" />
 
-            {/* Barra superior frosted-glass con emblema N° 34 */}
+            {/* Barra superior frosted-glass */}
             <header className="sticky top-0 z-20 border-b border-emerald-950/[0.07] bg-white/80 backdrop-blur-xl dark:border-slate-800 dark:bg-slate-900/85">
-                <div className="mx-auto flex max-w-2xl items-center justify-between px-4 py-3">
-                    <div className="flex items-center gap-3">
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-600 to-emerald-700 text-white shadow-sm ring-1 ring-emerald-950/10">
+                <div className="mx-auto flex max-w-2xl items-center justify-between gap-2 px-4 py-3">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-600 to-emerald-700 text-white shadow-sm ring-1 ring-emerald-950/10">
                             <ShoppingBasket className="h-5 w-5" />
                         </div>
-                        <div>
-                            <h1 className="flex items-center gap-2 text-base font-bold leading-tight tracking-tight text-slate-900 dark:text-white">
+                        <div className="min-w-0">
+                            <h1 className="truncate text-base font-bold leading-tight tracking-tight text-slate-900 dark:text-white">
                                 Cuenta Minimarket
-                                <span className="rounded-full bg-emerald-900 px-2 py-0.5 text-[10px] font-bold tracking-wide text-amber-200 shadow-xs">
-                                    N° 34
-                                </span>
                             </h1>
-                            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                            <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
                                 Libreta compartida · Claudio & Mireya
                             </p>
                         </div>
                     </div>
 
                     {/* Menú desplegable de usuario: configurar perfil/avatar y cerrar sesión */}
-                    <div ref={menuUsuarioRef} className="relative">
+                    <div ref={menuUsuarioRef} className="relative shrink-0">
                         <button
                             type="button"
                             onClick={() => setMenuUsuarioAbierto((v) => !v)}
@@ -494,18 +491,28 @@ export default function FiadosIndex({
                         <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#02221b]/80 via-[#02221b]/45 to-transparent" />
 
                         <div className="relative z-10">
-                            {/* Fila superior */}
+                            {/* Fila superior: Saldo acumulado + burbuja circular N° 34 */}
                             <div className="flex items-center justify-between gap-3">
-                                <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-[11px] font-semibold tracking-wider text-amber-200 ring-1 ring-amber-300/25 backdrop-blur-md">
-                                    <span className={`h-2 w-2 rounded-full ${alDia ? 'bg-emerald-400' : 'bg-amber-300'}`} />
-                                    {alDia ? 'CUENTA AL DÍA · N° 34' : 'SALDO ACUMULADO · N° 34'}
+                                <div className="flex items-center gap-2.5">
+                                    <div className="inline-flex items-center gap-2 rounded-full bg-white/10 py-1 pl-3 pr-1.5 ring-1 ring-white/20 backdrop-blur-md">
+                                        <span className={`h-2 w-2 rounded-full ${alDia ? 'bg-emerald-400' : 'bg-amber-300'}`} />
+                                        <span className="text-xs font-bold uppercase tracking-wider text-white/95">
+                                            {alDia ? 'Saldo al día' : 'Saldo acumulado'}
+                                        </span>
+                                        <span
+                                            className="ml-0.5 inline-flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-amber-200 via-amber-300 to-amber-500 font-mono text-sm font-black tracking-tight text-emerald-950 shadow-[0_0_18px_rgba(251,191,36,0.45)] ring-2 ring-white/40"
+                                            title="Cuenta N° 34"
+                                        >
+                                            34
+                                        </span>
+                                    </div>
                                 </div>
 
                                 {!alDia && (
                                     <button
                                         type="button"
                                         onClick={copiarResumen}
-                                        className="inline-flex items-center gap-1.5 rounded-xl bg-white/12 px-3 py-1.5 text-xs font-semibold text-white ring-1 ring-white/20 backdrop-blur-md transition hover:bg-white/20"
+                                        className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-white/12 px-3 py-1.5 text-xs font-semibold text-white ring-1 ring-white/20 backdrop-blur-md transition hover:bg-white/20"
                                         title="Copiar resumen para WhatsApp"
                                     >
                                         {copiado ? (
