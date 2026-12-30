@@ -19,5 +19,7 @@ Route::prefix('fiados')->name('fiados.')->group(function () {
         Route::post('/pagar', [FiadoController::class, 'pagar'])->name('pagar');
         Route::post('/pagos/{pago}/comprobante', [FiadoController::class, 'subirComprobante'])->whereNumber('pago')->name('pagos.comprobante.store');
         Route::get('/pagos/{pago}/comprobante', [FiadoController::class, 'comprobante'])->whereNumber('pago')->name('pagos.comprobante');
+        Route::post('/perfil', [FiadoController::class, 'actualizarPerfil'])->name('perfil.update');
+        Route::get('/avatares/{usuario}', [FiadoController::class, 'avatar'])->whereNumber('usuario')->name('avatares.show');
     });
 });

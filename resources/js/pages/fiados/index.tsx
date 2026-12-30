@@ -18,6 +18,7 @@ import {
     Sparkles,
     Trash2,
     Upload,
+    UserCog,
     Wallet,
     X,
 } from 'lucide-react';
@@ -28,6 +29,7 @@ interface FiadoItem {
     detalle: string;
     precio: number;
     registrado_por?: string | null;
+    registrado_por_avatar?: string | null;
     created_at: string | null;
 }
 
@@ -37,6 +39,7 @@ interface FiadoPagoHistorial {
     cantidad_items: number;
     nota: string | null;
     pagado_por?: string | null;
+    pagado_por_avatar?: string | null;
     pagado_at: string | null;
     comprobante_url?: string | null;
     items: FiadoItem[];
@@ -100,6 +103,47 @@ function badgeAutor(nombre?: string | null): string {
         : 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200/80 dark:bg-emerald-950/50 dark:text-emerald-300 dark:ring-emerald-800/50';
 }
 
+function AvatarUsuario({
+    nombre,
+    url,
+    size = 'xs',
+}: {
+    nombre?: string | null;
+    url?: string | null;
+    size?: 'xs' | 'sm' | 'lg';
+}) {
+    const inicial = (nombre || '?').trim().slice(0, 1).toUpperCase();
+    const esMireya = (nombre || '').toLowerCase().startsWith('mireya');
+    const dims =
+        size === 'lg'
+            ? 'h-20 w-20 text-2xl'
+            : size === 'sm'
+              ? 'h-7 w-7 text-xs'
+              : 'h-5 w-5 text-[10px]';
+
+    if (url) {
+        return (
+            <img
+                src={url}
+                alt={nombre || 'Avatar'}
+                className={`${dims} shrink-0 rounded-full object-cover ring-1 ring-black/10 dark:ring-white/15`}
+            />
+        );
+    }
+
+    return (
+        <span
+            className={`${dims} inline-flex shrink-0 items-center justify-center rounded-full font-bold ${
+                esMireya
+                    ? 'bg-amber-500 text-white'
+                    : 'bg-emerald-800 text-amber-200'
+            }`}
+        >
+            {inicial}
+        </span>
+    );
+}
+
 export default function FiadosIndex({
     usuario,
     pendientes = [],
@@ -107,7 +151,7 @@ export default function FiadosIndex({
     pagos = [],
     totalPagadoHistorico = 0,
 }: {
-    usuario: { nombre: string; email: string };
+    usuario: { id: number; nombre: string; email: string; avatar_url?: string | null };
     pendientes: FiadoItem[];
     saldoActual: number;
     pagos: FiadoPagoHistorial[];
@@ -126,6 +170,23 @@ export default function FiadosIndex({
         comprobante: null,
     });
 
+    const formPerfil = useForm<{
+        nombre: string;
+        avatar: File | null;
+        eliminar_avatar: boolean;
+        password: string;
+        password_confirmation: string;
+    }>({
+        nombre: usuario.nombre,
+        avatar: null,
+        eliminar_avatar: false,
+        password: '',
+        password_confirmation: '',
+    });
+
+    const [menuUsuarioAbierto, setMenuUsuarioAbierto] = useState(false);
+    const [perfilAbierto, setPerfilAbierto] = useState(false);
+    const [previewAvatar, setPreviewAvatar] = useState<string | null>(null);
     const [confirmandoPago, setConfirmandoPago] = useState(false);
     const [previewComprobante, setPreviewComprobante] = useState<string | null>(null);
     const [comprobanteModal, setComprobanteModal] = useState<{ url: string; titulo: string } | null>(null);
@@ -139,12 +200,82 @@ export default function FiadosIndex({
 
     const inputCamaraPago = useRef<HTMLInputElement | null>(null);
     const inputArchivoPago = useRef<HTMLInputElement | null>(null);
+    const inputCamaraAvatar = useRef<HTMLInputElement | null>(null);
+    const inputArchivoAvatar = useRef<HTMLInputElement | null>(null);
+    const menuUsuarioRef = useRef<HTMLDivElement | null>(null);
 
     useEffect(() => {
         return () => {
             if (previewComprobante) URL.revokeObjectURL(previewComprobante);
         };
     }, [previewComprobante]);
+
+    useEffect(() => {
+        return () => {
+            if (previewAvatar) URL.revokeObjectURL(previewAvatar);
+        };
+    }, [previewAvatar]);
+
+    useEffect(() => {
+        if (!menuUsuarioAbierto) return;
+        const clickAfuera = (e: MouseEvent) => {
+            if (menuUsuarioRef.current && !menuUsuarioRef.current.contains(e.target as Node)) {
+                setMenuUsuarioAbierto(false);
+            }
+        };
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') setMenuUsuarioAbierto(false);
+        };
+        document.addEventListener('mousedown', clickAfuera);
+        window.addEventListener('keydown', onKey);
+        return () => {
+            document.removeEventListener('mousedown', clickAfuera);
+            window.removeEventListener('keydown', onKey);
+        };
+    }, [menuUsuarioAbierto]);
+
+    useEffect(() => {
+        if (!perfilAbierto) return;
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') setPerfilAbierto(false);
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [perfilAbierto]);
+
+    const abrirPerfil = () => {
+        setMenuUsuarioAbierto(false);
+        formPerfil.setData({
+            nombre: usuario.nombre,
+            avatar: null,
+            eliminar_avatar: false,
+            password: '',
+            password_confirmation: '',
+        });
+        formPerfil.clearErrors();
+        if (previewAvatar) URL.revokeObjectURL(previewAvatar);
+        setPreviewAvatar(null);
+        setPerfilAbierto(true);
+    };
+
+    const seleccionarAvatar = (archivo: File | null) => {
+        formPerfil.setData((prev) => ({ ...prev, avatar: archivo, eliminar_avatar: false }));
+        if (previewAvatar) URL.revokeObjectURL(previewAvatar);
+        setPreviewAvatar(archivo ? URL.createObjectURL(archivo) : null);
+    };
+
+    const guardarPerfil = (e: FormEvent) => {
+        e.preventDefault();
+        formPerfil.post('/fiados/perfil', {
+            forceFormData: true,
+            preserveScroll: true,
+            onSuccess: () => {
+                setPerfilAbierto(false);
+                if (previewAvatar) URL.revokeObjectURL(previewAvatar);
+                setPreviewAvatar(null);
+            },
+        });
+    };
 
     useEffect(() => {
         if (!comprobanteModal) return;
@@ -249,7 +380,7 @@ export default function FiadosIndex({
     const alDia = saldoActual === 0;
     const fechaMasAntigua = pendientes.length > 0 ? pendientes[pendientes.length - 1].created_at : null;
     const ultimaCompra = pendientes.length > 0 ? pendientes[0] : null;
-    const inicialUsuario = (usuario.nombre || 'C').slice(0, 1).toUpperCase();
+    const avatarActualPreview = formPerfil.data.eliminar_avatar ? null : previewAvatar ?? usuario.avatar_url ?? null;
 
     return (
         <div
@@ -281,23 +412,60 @@ export default function FiadosIndex({
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-2">
-                        <div className="hidden items-center gap-1.5 rounded-full bg-emerald-950/[0.04] py-1 pl-1 pr-2.5 ring-1 ring-emerald-950/[0.07] sm:inline-flex dark:bg-slate-800 dark:ring-slate-700">
-                            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-800 text-[10px] font-bold text-amber-200">
-                                {inicialUsuario}
-                            </span>
-                            <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
-                                {usuario.nombre}
-                            </span>
-                        </div>
+                    {/* Menú desplegable de usuario: configurar perfil/avatar y cerrar sesión */}
+                    <div ref={menuUsuarioRef} className="relative">
                         <button
                             type="button"
-                            onClick={() => router.post('/fiados/logout')}
-                            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200/90 bg-white/80 px-3 py-1.5 text-xs font-semibold text-slate-600 shadow-2xs transition hover:bg-slate-100 hover:text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
-                            title="Cerrar sesión"
+                            onClick={() => setMenuUsuarioAbierto((v) => !v)}
+                            className="inline-flex items-center gap-2 rounded-full border border-emerald-950/10 bg-white/90 py-1 pl-1.5 pr-3 text-xs font-semibold text-slate-800 shadow-2xs transition hover:bg-emerald-50/70 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+                            aria-expanded={menuUsuarioAbierto}
+                            aria-haspopup="menu"
                         >
-                            <LogOut className="h-3.5 w-3.5" /> Salir
+                            <AvatarUsuario nombre={usuario.nombre} url={usuario.avatar_url} size="sm" />
+                            <span>{usuario.nombre}</span>
+                            <ChevronDown
+                                className={`h-3.5 w-3.5 text-slate-400 transition-transform ${
+                                    menuUsuarioAbierto ? 'rotate-180' : ''
+                                }`}
+                            />
                         </button>
+
+                        {menuUsuarioAbierto && (
+                            <div
+                                role="menu"
+                                className="absolute right-0 z-30 mt-2 w-60 overflow-hidden rounded-2xl border border-emerald-950/10 bg-white/98 p-1.5 shadow-xl backdrop-blur-xl dark:border-slate-700 dark:bg-slate-900"
+                            >
+                                <div className="flex items-center gap-2.5 border-b border-slate-100 px-3 py-2.5 dark:border-slate-800">
+                                    <AvatarUsuario nombre={usuario.nombre} url={usuario.avatar_url} size="sm" />
+                                    <div className="min-w-0">
+                                        <p className="truncate text-sm font-bold text-slate-900 dark:text-white">
+                                            {usuario.nombre}
+                                        </p>
+                                        <p className="truncate text-[11px] text-slate-500">{usuario.email}</p>
+                                    </div>
+                                </div>
+                                <div className="mt-1 space-y-0.5">
+                                    <button
+                                        type="button"
+                                        role="menuitem"
+                                        onClick={abrirPerfil}
+                                        className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-slate-700 transition hover:bg-emerald-50 hover:text-emerald-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                                    >
+                                        <UserCog className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
+                                        Configurar usuario y avatar
+                                    </button>
+                                    <button
+                                        type="button"
+                                        role="menuitem"
+                                        onClick={() => router.post('/fiados/logout')}
+                                        className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold text-rose-700 transition hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/40"
+                                    >
+                                        <LogOut className="h-4 w-4" />
+                                        Cerrar sesión
+                                    </button>
+                                </div>
+                            </div>
+                        )}
                     </div>
                 </div>
             </header>
@@ -670,15 +838,20 @@ export default function FiadosIndex({
                                             ) : (
                                                 <div className="flex items-center justify-between gap-3">
                                                     <div className="min-w-0">
-                                                        <p className="truncate text-sm font-semibold text-slate-800 dark:text-slate-100">
+                                                        <p className="truncate text-[15px] font-semibold text-slate-900 dark:text-slate-100">
                                                             {item.detalle}
                                                         </p>
-                                                        <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-400">
-                                                            <span>{fechaHumana(item.created_at)}</span>
+                                                        <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                                                            <span className="font-medium">{fechaHumana(item.created_at)}</span>
                                                             {item.registrado_por && (
                                                                 <span
-                                                                    className={`rounded-full px-1.5 py-0.2 text-[10px] font-semibold ${badgeAutor(item.registrado_por)}`}
+                                                                    className={`inline-flex items-center gap-1.5 rounded-full py-0.5 pl-1 pr-2.5 text-xs font-semibold ${badgeAutor(item.registrado_por)}`}
                                                                 >
+                                                                    <AvatarUsuario
+                                                                        nombre={item.registrado_por}
+                                                                        url={item.registrado_por_avatar}
+                                                                        size="xs"
+                                                                    />
                                                                     {item.registrado_por}
                                                                 </span>
                                                             )}
@@ -754,11 +927,24 @@ export default function FiadosIndex({
                                                 <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">
                                                     {fechaPago(pago.pagado_at)}
                                                 </p>
-                                                <p className="truncate text-xs text-slate-500">
-                                                    {pago.cantidad_items} {pago.cantidad_items === 1 ? 'compra' : 'compras'}
-                                                    {pago.pagado_por ? ` · por ${pago.pagado_por}` : ''}
-                                                    {pago.nota ? ` · ${pago.nota}` : ''}
-                                                </p>
+                                                <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+                                                    <span>
+                                                        {pago.cantidad_items} {pago.cantidad_items === 1 ? 'compra' : 'compras'}
+                                                    </span>
+                                                    {pago.pagado_por && (
+                                                        <span
+                                                            className={`inline-flex items-center gap-1.5 rounded-full py-0.5 pl-1 pr-2 text-xs font-semibold ${badgeAutor(pago.pagado_por)}`}
+                                                        >
+                                                            <AvatarUsuario
+                                                                nombre={pago.pagado_por}
+                                                                url={pago.pagado_por_avatar}
+                                                                size="xs"
+                                                            />
+                                                            {pago.pagado_por}
+                                                        </span>
+                                                    )}
+                                                    {pago.nota && <span className="truncate">· {pago.nota}</span>}
+                                                </div>
                                             </div>
                                             <div className="flex shrink-0 items-center gap-2">
                                                 {pago.comprobante_url && (
@@ -858,16 +1044,27 @@ export default function FiadosIndex({
                                                         {pago.items.map((it) => (
                                                             <li
                                                                 key={it.id}
-                                                                className="flex items-center justify-between gap-2 py-1.5 text-slate-600 dark:text-slate-300"
+                                                                className="flex items-center justify-between gap-2 py-2 text-xs text-slate-700 dark:text-slate-300"
                                                             >
-                                                                <span className="truncate">
-                                                                    {it.detalle}
-                                                                    <span className="ml-1.5 text-[10px] text-slate-400">
-                                                                        ({fechaHumana(it.created_at)}
-                                                                        {it.registrado_por ? ` · ${it.registrado_por}` : ''})
+                                                                <div className="flex min-w-0 flex-wrap items-center gap-2">
+                                                                    <span className="truncate font-medium">{it.detalle}</span>
+                                                                    <span className="text-[11px] text-slate-400">
+                                                                        {fechaHumana(it.created_at)}
                                                                     </span>
-                                                                </span>
-                                                                <span className="shrink-0 font-mono font-semibold tabular-nums">
+                                                                    {it.registrado_por && (
+                                                                        <span
+                                                                            className={`inline-flex items-center gap-1 rounded-full py-0.5 pl-1 pr-2 text-[11px] font-semibold ${badgeAutor(it.registrado_por)}`}
+                                                                        >
+                                                                            <AvatarUsuario
+                                                                                nombre={it.registrado_por}
+                                                                                url={it.registrado_por_avatar}
+                                                                                size="xs"
+                                                                            />
+                                                                            {it.registrado_por}
+                                                                        </span>
+                                                                    )}
+                                                                </div>
+                                                                <span className="shrink-0 font-mono text-xs font-bold tabular-nums">
                                                                     {clp(it.precio)}
                                                                 </span>
                                                             </li>
@@ -883,6 +1080,164 @@ export default function FiadosIndex({
                     </section>
                 )}
             </main>
+
+            {/* Modal de configuración de usuario y avatar */}
+            {perfilAbierto && (
+                <div
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm"
+                    onClick={() => setPerfilAbierto(false)}
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Configurar usuario y avatar"
+                >
+                    <form
+                        onSubmit={guardarPerfil}
+                        onClick={(e) => e.stopPropagation()}
+                        className="w-full max-w-md overflow-hidden rounded-3xl bg-white p-6 shadow-2xl ring-1 ring-emerald-950/10 dark:bg-slate-900 dark:ring-white/10"
+                    >
+                        <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
+                            <div>
+                                <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                                    Configurar usuario y avatar
+                                </h3>
+                                <p className="text-xs text-slate-500">{usuario.email}</p>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setPerfilAbierto(false)}
+                                className="rounded-xl p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                                aria-label="Cerrar"
+                            >
+                                <X className="h-5 w-5" />
+                            </button>
+                        </div>
+
+                        <div className="mt-5 space-y-5">
+                            {/* Avatar con cámara / galería */}
+                            <div className="flex flex-col items-center gap-3">
+                                <AvatarUsuario nombre={formPerfil.data.nombre} url={avatarActualPreview} size="lg" />
+
+                                <input
+                                    ref={inputCamaraAvatar}
+                                    type="file"
+                                    accept="image/*"
+                                    capture="user"
+                                    className="hidden"
+                                    onChange={(e) => seleccionarAvatar(e.target.files?.[0] ?? null)}
+                                />
+                                <input
+                                    ref={inputArchivoAvatar}
+                                    type="file"
+                                    accept="image/jpeg,image/png,image/webp"
+                                    className="hidden"
+                                    onChange={(e) => seleccionarAvatar(e.target.files?.[0] ?? null)}
+                                />
+
+                                <div className="flex flex-wrap justify-center gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={() => inputCamaraAvatar.current?.click()}
+                                        className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-800 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-900"
+                                    >
+                                        <Camera className="h-3.5 w-3.5" /> Tomar foto
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => inputArchivoAvatar.current?.click()}
+                                        className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                                    >
+                                        <Upload className="h-3.5 w-3.5" /> Subir imagen
+                                    </button>
+                                    {avatarActualPreview && (
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                if (previewAvatar) URL.revokeObjectURL(previewAvatar);
+                                                setPreviewAvatar(null);
+                                                formPerfil.setData((prev) => ({
+                                                    ...prev,
+                                                    avatar: null,
+                                                    eliminar_avatar: true,
+                                                }));
+                                            }}
+                                            className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/40"
+                                        >
+                                            <Trash2 className="h-3.5 w-3.5" /> Quitar
+                                        </button>
+                                    )}
+                                </div>
+                                {formPerfil.errors.avatar && (
+                                    <p className="text-xs font-medium text-rose-600">{formPerfil.errors.avatar}</p>
+                                )}
+                            </div>
+
+                            {/* Nombre visible */}
+                            <div>
+                                <label htmlFor="perfil-nombre" className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300">
+                                    Nombre visible
+                                </label>
+                                <input
+                                    id="perfil-nombre"
+                                    type="text"
+                                    required
+                                    value={formPerfil.data.nombre}
+                                    onChange={(e) => formPerfil.setData('nombre', e.target.value)}
+                                    className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-900 focus:border-emerald-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                                />
+                                {formPerfil.errors.nombre && (
+                                    <p className="mt-1 text-xs font-medium text-rose-600">{formPerfil.errors.nombre}</p>
+                                )}
+                            </div>
+
+                            {/* Cambio de contraseña opcional */}
+                            <div className="space-y-2.5 rounded-2xl border border-slate-100 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-950/40">
+                                <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                                    Cambiar contraseña <span className="font-normal text-slate-400">(opcional)</span>
+                                </p>
+                                <div className="grid gap-2 sm:grid-cols-2">
+                                    <input
+                                        type="password"
+                                        autoComplete="new-password"
+                                        value={formPerfil.data.password}
+                                        onChange={(e) => formPerfil.setData('password', e.target.value)}
+                                        placeholder="Nueva contraseña"
+                                        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                    />
+                                    <input
+                                        type="password"
+                                        autoComplete="new-password"
+                                        value={formPerfil.data.password_confirmation}
+                                        onChange={(e) => formPerfil.setData('password_confirmation', e.target.value)}
+                                        placeholder="Repetir contraseña"
+                                        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-emerald-600 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                                    />
+                                </div>
+                                {formPerfil.errors.password && (
+                                    <p className="text-xs font-medium text-rose-600">{formPerfil.errors.password}</p>
+                                )}
+                            </div>
+                        </div>
+
+                        <div className="mt-6 flex justify-end gap-2 border-t border-slate-100 pt-4 dark:border-slate-800">
+                            <button
+                                type="button"
+                                onClick={() => setPerfilAbierto(false)}
+                                className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                            >
+                                Cancelar
+                            </button>
+                            <button
+                                type="submit"
+                                disabled={formPerfil.processing}
+                                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-emerald-800 disabled:opacity-50"
+                            >
+                                {formPerfil.processing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
+                                Guardar cambios
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            )}
 
             {/* Visor modal del comprobante de pago */}
             {comprobanteModal && (

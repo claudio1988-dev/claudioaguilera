@@ -4,10 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\Fiado;
 use App\Models\FiadoPago;
+use App\Models\FiadoUsuario;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
@@ -25,7 +27,7 @@ class FiadoController extends Controller
         $usuario = $request->user('fiados');
 
         $pendientes = Fiado::query()
-            ->with('usuario:id,nombre')
+            ->with('usuario:id,nombre,avatar_ruta,updated_at')
             ->pendientes()
             ->orderByDesc('created_at')
             ->orderByDesc('id')
@@ -35,6 +37,7 @@ class FiadoController extends Controller
                 'detalle' => $f->detalle,
                 'precio' => (int) $f->precio,
                 'registrado_por' => $f->usuario?->nombre,
+                'registrado_por_avatar' => $this->avatarUrl($f->usuario),
                 'created_at' => $f->created_at?->toIso8601String(),
             ])
             ->values();
@@ -42,7 +45,7 @@ class FiadoController extends Controller
         $saldoActual = (int) $pendientes->sum('precio');
 
         $pagos = FiadoPago::query()
-            ->with(['usuario:id,nombre', 'fiados.usuario:id,nombre'])
+            ->with(['usuario:id,nombre,avatar_ruta,updated_at', 'fiados.usuario:id,nombre,avatar_ruta,updated_at'])
             ->orderByDesc('pagado_at')
             ->orderByDesc('id')
             ->limit(30)
@@ -53,6 +56,7 @@ class FiadoController extends Controller
                 'cantidad_items' => (int) $p->cantidad_items,
                 'nota' => $p->nota,
                 'pagado_por' => $p->usuario?->nombre,
+                'pagado_por_avatar' => $this->avatarUrl($p->usuario),
                 'pagado_at' => $p->pagado_at?->toIso8601String(),
                 'comprobante_url' => $p->comprobante_ruta
                     ? route('fiados.pagos.comprobante', ['pago' => $p->id, 'v' => $p->updated_at?->timestamp])
@@ -62,6 +66,7 @@ class FiadoController extends Controller
                     'detalle' => $f->detalle,
                     'precio' => (int) $f->precio,
                     'registrado_por' => $f->usuario?->nombre,
+                    'registrado_por_avatar' => $this->avatarUrl($f->usuario),
                     'created_at' => $f->created_at?->toIso8601String(),
                 ])->values(),
             ])
@@ -69,8 +74,10 @@ class FiadoController extends Controller
 
         return Inertia::render('fiados/index', [
             'usuario' => [
+                'id' => $usuario->id,
                 'nombre' => $usuario->nombre,
                 'email' => $usuario->email,
+                'avatar_url' => $this->avatarUrl($usuario),
             ],
             'pendientes' => $pendientes,
             'saldoActual' => $saldoActual,
@@ -230,6 +237,130 @@ class FiadoController extends Controller
             'Content-Type' => 'image/jpeg',
             'Cache-Control' => 'private, max-age=3600',
         ]);
+    }
+
+    /** Actualiza el nombre, foto de avatar y (opcionalmente) contraseña del usuario activo. */
+    public function actualizarPerfil(Request $request): RedirectResponse
+    {
+        /** @var FiadoUsuario $usuario */
+        $usuario = $request->user('fiados');
+
+        $datos = $request->validate([
+            'nombre' => ['required', 'string', 'max:100'],
+            'avatar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:8192'],
+            'eliminar_avatar' => ['nullable', 'boolean'],
+            'password' => ['nullable', 'string', 'min:4', 'max:100', 'confirmed'],
+        ], [
+            'nombre.required' => 'Ingresa tu nombre.',
+            'avatar.image' => 'El avatar debe ser una imagen válida (JPG, PNG o WebP).',
+            'avatar.max' => 'La imagen de avatar no debe superar los 8 MB.',
+            'password.min' => 'La nueva contraseña debe tener al menos 4 caracteres.',
+            'password.confirmed' => 'Las contraseñas no coinciden.',
+        ]);
+
+        $cambios = [
+            'nombre' => trim($datos['nombre']),
+        ];
+
+        if (! empty($datos['password'])) {
+            $cambios['password'] = Hash::make($datos['password']);
+        }
+
+        $avatarAnterior = $usuario->avatar_ruta;
+
+        if ($request->hasFile('avatar')) {
+            $cambios['avatar_ruta'] = $this->guardarAvatar($request->file('avatar'));
+        } elseif ($request->boolean('eliminar_avatar')) {
+            $cambios['avatar_ruta'] = null;
+        }
+
+        $usuario->update($cambios);
+
+        if (
+            array_key_exists('avatar_ruta', $cambios)
+            && $avatarAnterior
+            && $avatarAnterior !== $cambios['avatar_ruta']
+            && Storage::disk('local')->exists($avatarAnterior)
+        ) {
+            Storage::disk('local')->delete($avatarAnterior);
+        }
+
+        return back()->with('mensaje', 'Perfil actualizado.');
+    }
+
+    /** Sirve el avatar cuadrado del usuario de /fiados. */
+    public function avatar(FiadoUsuario $usuario): StreamedResponse
+    {
+        abort_unless($usuario->avatar_ruta && Storage::disk('local')->exists($usuario->avatar_ruta), 404);
+
+        return Storage::disk('local')->response($usuario->avatar_ruta, null, [
+            'Content-Type' => 'image/jpeg',
+            'Cache-Control' => 'private, max-age=3600',
+        ]);
+    }
+
+    private function avatarUrl(?FiadoUsuario $usuario): ?string
+    {
+        if (! $usuario || ! $usuario->avatar_ruta) {
+            return null;
+        }
+
+        return route('fiados.avatares.show', [
+            'usuario' => $usuario->id,
+            'v' => $usuario->updated_at?->timestamp,
+        ]);
+    }
+
+    /** Recorta al centro en cuadrado 256x256 JPEG (con corrección EXIF) para el avatar. */
+    private function guardarAvatar(UploadedFile $archivo): string
+    {
+        $bytesCrudos = $archivo->get();
+        $rutaTemporal = $archivo->getRealPath() ?: $archivo->path();
+        $salida = $bytesCrudos;
+
+        if (function_exists('imagecreatefromstring')) {
+            $img = @imagecreatefromstring($bytesCrudos);
+            if ($img) {
+                if (function_exists('exif_read_data') && is_readable($rutaTemporal)) {
+                    $exif = @exif_read_data($rutaTemporal);
+                    $orientacion = (int) ($exif['Orientation'] ?? 1);
+                    $rotada = match ($orientacion) {
+                        3 => imagerotate($img, 180, 0),
+                        6 => imagerotate($img, -90, 0),
+                        8 => imagerotate($img, 90, 0),
+                        default => false,
+                    };
+                    if ($rotada !== false) {
+                        imagedestroy($img);
+                        $img = $rotada;
+                    }
+                }
+
+                $w = imagesx($img);
+                $h = imagesy($img);
+                $lado = min($w, $h);
+                $srcX = (int) floor(($w - $lado) / 2);
+                $srcY = (int) floor(($h - $lado) / 2);
+
+                $destino = imagecreatetruecolor(256, 256);
+                imagecopyresampled($destino, $img, 0, 0, $srcX, $srcY, 256, 256, $lado, $lado);
+                imagedestroy($img);
+
+                ob_start();
+                imagejpeg($destino, null, 88);
+                $jpeg = (string) ob_get_clean();
+                imagedestroy($destino);
+
+                if ($jpeg !== '') {
+                    $salida = $jpeg;
+                }
+            }
+        }
+
+        $ruta = 'fiados/avatares/'.Str::uuid().'.jpg';
+        Storage::disk('local')->put($ruta, $salida);
+
+        return $ruta;
     }
 
     private function guardarComprobante(UploadedFile $archivo): string

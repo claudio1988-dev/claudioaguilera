@@ -145,4 +145,43 @@ class FiadoTest extends TestCase
         $this->assertSame(1, FiadoPago::count());
         $this->assertSame(2, FiadoUsuario::count());
     }
+
+    public function test_configurar_perfil_y_avatar_de_usuario(): void
+    {
+        $this->post('/fiados/login', [
+            'email' => 'claudio.datos@gmail.com',
+            'password' => '168075672',
+        ])->assertRedirect('/fiados');
+
+        $claudio = FiadoUsuario::where('email', 'claudio.datos@gmail.com')->firstOrFail();
+
+        // Actualizar nombre y subir avatar (se recorta a cuadrado 256x256)
+        $this->post('/fiados/perfil', [
+            'nombre' => 'Claudio A.',
+            'avatar' => UploadedFile::fake()->image('selfie.jpg', 600, 400),
+        ])->assertRedirect()->assertSessionHas('mensaje');
+
+        $claudio->refresh();
+        $this->assertSame('Claudio A.', $claudio->nombre);
+        $this->assertNotNull($claudio->avatar_ruta);
+        Storage::disk('local')->assertExists($claudio->avatar_ruta);
+
+        $info = getimagesizefromstring(Storage::disk('local')->get($claudio->avatar_ruta));
+        $this->assertSame(256, $info[0]);
+        $this->assertSame(256, $info[1]);
+
+        // Avatar visible autenticado, protegido para invitados
+        $this->get("/fiados/avatares/{$claudio->id}")->assertOk();
+
+        // Quitar avatar elimina archivo antiguo
+        $rutaVieja = $claudio->avatar_ruta;
+        $this->post('/fiados/perfil', [
+            'nombre' => 'Claudio',
+            'eliminar_avatar' => true,
+        ])->assertRedirect();
+
+        $claudio->refresh();
+        $this->assertNull($claudio->avatar_ruta);
+        Storage::disk('local')->assertMissing($rutaVieja);
+    }
 }

@@ -12,6 +12,7 @@ class FiadoUsuario extends Authenticatable
         'nombre',
         'email',
         'password',
+        'avatar_ruta',
     ];
 
     protected $hidden = [
