@@ -1,5 +1,5 @@
 import { Head, usePage } from '@inertiajs/react';
-import { Eye, EyeOff, Lock, Mail, ShoppingBasket } from 'lucide-react';
+import { Eye, EyeOff, Lock, Mail } from 'lucide-react';
 import { useState } from 'react';
 
 export default function FiadosLogin({ csrfToken }: { csrfToken: string }) {
@@ -8,15 +8,15 @@ export default function FiadosLogin({ csrfToken }: { csrfToken: string }) {
 
     return (
         <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-10 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-            <Head title="Ingresar · Cuenta Minimarket" />
+            <Head title="Ingresar · Cuenta N° 34" />
 
             <div className="w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-7 dark:border-slate-800 dark:bg-slate-900">
                 <div className="mb-6 flex flex-col items-center text-center">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-sm">
-                        <ShoppingBasket className="h-6 w-6" />
+                    <div className="flex h-13 w-13 items-center justify-center rounded-2xl bg-emerald-600 text-xl font-extrabold text-white shadow-sm">
+                        34
                     </div>
                     <h1 className="mt-3 text-xl font-bold text-slate-900 dark:text-white">
-                        Cuenta Minimarket
+                        Cuenta Minimarket N° 34
                     </h1>
                     <p className="mt-1 text-xs text-slate-500">
                         Inicia sesión para anotar y revisar tus fiados

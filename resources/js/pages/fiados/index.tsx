@@ -14,7 +14,6 @@ import {
     Pencil,
     Plus,
     Receipt,
-    ShoppingBasket,
     Trash2,
     Upload,
     Wallet,
@@ -221,7 +220,7 @@ export default function FiadosIndex({
     const copiarResumen = async () => {
         if (pendientes.length === 0) return;
         const lineas = [
-            'Cuenta minimarket:',
+            'Cuenta Minimarket · N° 34:',
             ...pendientes.slice().reverse().map((i) => `• ${i.detalle}: ${clp(i.precio)}`),
             `Total: ${clp(saldoActual)}`,
         ].join('\n');
@@ -240,20 +239,23 @@ export default function FiadosIndex({
 
     return (
         <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-            <Head title="Fiados · Cuenta Minimarket" />
+            <Head title="Cuenta N° 34 · Fiados Minimarket" />
 
             {/* Barra superior minimalista */}
             <header className="sticky top-0 z-20 border-b border-slate-200/80 bg-white/90 backdrop-blur-md dark:border-slate-800 dark:bg-slate-900/90">
                 <div className="mx-auto flex max-w-2xl items-center justify-between px-4 py-3">
                     <div className="flex items-center gap-2.5">
-                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm">
-                            <ShoppingBasket className="h-5 w-5" />
+                        <div className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm">
+                            <span className="text-base font-extrabold tracking-tight">34</span>
                         </div>
                         <div>
-                            <h1 className="text-base font-bold leading-tight text-slate-900 dark:text-white">
+                            <h1 className="flex items-center gap-1.5 text-base font-bold leading-tight text-slate-900 dark:text-white">
                                 Cuenta Minimarket
+                                <span className="rounded-md bg-emerald-100 px-1.5 py-0.5 text-[11px] font-extrabold text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300">
+                                    N° 34
+                                </span>
                             </h1>
-                            <p className="text-[11px] text-slate-500">Fiados · Registro personal</p>
+                            <p className="text-[11px] text-slate-500">Fiados · Claudio y Mireya</p>
                         </div>
                     </div>
 
