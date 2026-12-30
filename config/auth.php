@@ -40,6 +40,10 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+        'fiados' => [
+            'driver' => 'session',
+            'provider' => 'fiado_usuarios',
+        ],
     ],
 
     /*
@@ -63,6 +67,10 @@ return [
         'users' => [
             'driver' => 'eloquent',
             'model' => env('AUTH_MODEL', App\Models\User::class),
+        ],
+        'fiado_usuarios' => [
+            'driver' => 'eloquent',
+            'model' => App\Models\FiadoUsuario::class,
         ],
 
         // 'users' => [
