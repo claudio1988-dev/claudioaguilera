@@ -86,17 +86,16 @@ class FiadoController extends Controller
         ]);
 
         $datos = $request->validate([
-            'detalle' => ['required', 'string', 'max:255'],
+            'detalle' => ['nullable', 'string', 'max:255'],
             'precio' => ['required', 'integer', 'min:1', 'max:50000000'],
         ], [
-            'detalle.required' => 'Escribe el detalle de lo que pediste.',
             'precio.required' => 'Ingresa el precio.',
             'precio.min' => 'El precio debe ser mayor a $0.',
         ]);
 
         Fiado::create([
             'fiado_usuario_id' => $request->user('fiados')->id,
-            'detalle' => trim($datos['detalle']),
+            'detalle' => trim((string) ($datos['detalle'] ?? '')) ?: 'Compra minimarket',
             'precio' => (int) $datos['precio'],
         ]);
 
@@ -114,12 +113,12 @@ class FiadoController extends Controller
         ]);
 
         $datos = $request->validate([
-            'detalle' => ['required', 'string', 'max:255'],
+            'detalle' => ['nullable', 'string', 'max:255'],
             'precio' => ['required', 'integer', 'min:1', 'max:50000000'],
         ]);
 
         $fiado->update([
-            'detalle' => trim($datos['detalle']),
+            'detalle' => trim((string) ($datos['detalle'] ?? '')) ?: 'Compra minimarket',
             'precio' => (int) $datos['precio'],
         ]);
 

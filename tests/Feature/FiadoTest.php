@@ -60,9 +60,12 @@ class FiadoTest extends TestCase
         // Mireya NO tiene acceso al CRM comercial (/dashboard)
         $this->get('/dashboard')->assertRedirect('/login');
 
-        // Mireya agrega otra compra a la misma cuenta compartida
+        // Mireya agrega otra compra con detalle y otra SIN detalle (opcional)
         $this->post('/fiados', ['detalle' => 'Huevos docena', 'precio' => 3800])->assertRedirect();
+        $this->post('/fiados', ['detalle' => '', 'precio' => 1000])->assertRedirect();
         $this->post('/fiados', ['detalle' => 'Item error', 'precio' => 990])->assertRedirect();
+
+        $this->assertDatabaseHas('fiados', ['detalle' => 'Compra minimarket', 'precio' => 1000]);
 
         $itemError = Fiado::where('detalle', 'Item error')->firstOrFail();
         $itemPan = Fiado::where('detalle', 'Pan y leche')->firstOrFail();
@@ -71,14 +74,14 @@ class FiadoTest extends TestCase
         $this->put("/fiados/{$itemPan->id}", ['detalle' => 'Pan, leche y mantequilla', 'precio' => '4.200'])->assertRedirect();
         $this->delete("/fiados/{$itemError->id}")->assertRedirect();
 
-        // Saldo compartido: 4200 + 3800 = 8000
+        // Saldo compartido: 4200 + 3800 + 1000 = 9000
         $this->get('/fiados')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('fiados/index')
                 ->where('usuario.nombre', 'Mireya')
-                ->where('saldoActual', 8000)
-                ->has('pendientes', 2)
+                ->where('saldoActual', 9000)
+                ->has('pendientes', 3)
                 ->has('pagos', 0)
             );
 
@@ -104,12 +107,12 @@ class FiadoTest extends TestCase
                 ->where('saldoActual', 0)
                 ->has('pendientes', 0)
                 ->has('pagos', 1)
-                ->where('pagos.0.total', 8000)
-                ->where('pagos.0.cantidad_items', 2)
+                ->where('pagos.0.total', 9000)
+                ->where('pagos.0.cantidad_items', 3)
                 ->where('pagos.0.pagado_por', 'Mireya')
                 ->where('pagos.0.nota', 'Transferencia')
                 ->where('pagos.0.comprobante_url', fn ($u) => is_string($u) && str_contains($u, "/fiados/pagos/{$pago->id}/comprobante"))
-                ->where('totalPagadoHistorico', 8000)
+                ->where('totalPagadoHistorico', 9000)
             );
 
         // Reemplazar foto del comprobante desde el historial borra la anterior

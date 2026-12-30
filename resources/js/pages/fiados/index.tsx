@@ -169,7 +169,7 @@ export default function FiadosIndex({
 
     const agregarItem = (e: FormEvent) => {
         e.preventDefault();
-        if (!formNuevo.data.detalle.trim() || !formNuevo.data.precio.trim()) return;
+        if (!formNuevo.data.precio.trim()) return;
 
         formNuevo.post('/fiados', {
             preserveScroll: true,
@@ -187,7 +187,7 @@ export default function FiadosIndex({
     };
 
     const guardarEdicion = (item: FiadoItem) => {
-        if (!editDetalle.trim() || !editPrecio.trim()) return;
+        if (!editPrecio.trim()) return;
         setGuardandoEdit(true);
         router.put(
             `/fiados/${item.id}`,
@@ -476,17 +476,16 @@ export default function FiadosIndex({
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr,160px,auto]">
                         <div>
                             <label htmlFor="fiado-detalle" className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300">
-                                Detalle
+                                Detalle <span className="font-normal text-slate-400">(opcional)</span>
                             </label>
                             <input
                                 ref={inputDetalle}
                                 id="fiado-detalle"
                                 type="text"
                                 autoFocus
-                                required
                                 value={formNuevo.data.detalle}
                                 onChange={(e) => formNuevo.setData('detalle', e.target.value)}
-                                placeholder="Ej: Pan, leche y huevos"
+                                placeholder="Ej: Pan, leche y huevos (opcional)"
                                 className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                             />
                             {formNuevo.errors.detalle && (
@@ -521,7 +520,7 @@ export default function FiadosIndex({
                         <div className="flex items-end">
                             <button
                                 type="submit"
-                                disabled={formNuevo.processing || !formNuevo.data.detalle.trim() || !formNuevo.data.precio.trim()}
+                                disabled={formNuevo.processing || !formNuevo.data.precio.trim()}
                                 className="inline-flex h-[42px] w-full items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-black disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto dark:bg-emerald-600 dark:hover:bg-emerald-500"
                             >
                                 {formNuevo.processing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
